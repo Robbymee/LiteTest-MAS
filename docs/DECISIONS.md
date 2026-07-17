@@ -1,5 +1,10 @@
 # Decisions
 
+## M10 CompactProtocol V3
+
+81. M10 作为独立实验使用 `experiments/m10_*`、`runs/m10/` 和 `reports/m10/`，不复用或重写 M9/M9.1 的正式记录、Spec、聚合产物、Bootstrap、Dashboard 或 freeze。C1-C4 共享 canonical semantic object，Protocol 解码后必须通过 semantic hash 校验。
+82. V3 将握手、能力和注册放入 control plane，将短 ID Action Frame、State Delta 和必要变化字段放入 data plane；Executor 只接收 Prompt Compiler 生成的最小语义，不接收原始协议 JSON。缺少本地 Llama 3.1-8B tokenizer 时，Token 指标必须写 `unavailable`，禁止使用 `split()` 伪装真实 Token。
+
 ## 最终提交前一致性修复
 
 79. 当前主分支在执行边界解析 CompactProtocol V2 的 StateVector 和 Memory 引用：协议层保留 ID 传输，Executor 严格 decode 33-byte StateVector，并仅解析当前隔离 scope 内已经通过门控的公开 Memory 摘要。此修复不修改 M9/M9.1 冻结记录，也不倒写历史实验行为。

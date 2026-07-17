@@ -1,5 +1,11 @@
 # Status
 
+## M10 CompactProtocol V3 独立实验
+
+已在独立分支 `experiment/m10-compact-protocol-v3` 建立 M10 通信效率实验框架。C1-C4 使用相同公开语义对象和关联任务设计；V3 新增二进制 Action Frame、session-local 短 ID、receiver-known 注册缓存、State Delta、Novelty Gate 和最小 Prompt Compiler。该阶段不修改 M9/M9.1 正式结果或冻结标签。
+
+当前仅完成 MBPP、seed 42、每组 2 轮的 mock canary，共 8 条记录。semantic hash 一致率为 `1.0`，基础设施失败为 `0`。本机没有本地 Llama 3.1-8B tokenizer，文本 Token、模型可见 Token、Provider Token、task success 和质量非劣分析均保持 `unavailable`；未启动大规模真实模型实验。
+
 ## 最终提交前一致性修复与精简
 
 当前分支在冻结实验之后修复了 V2 引用执行语义：Protocol 继续只传 StateVector 与 Memory 引用 ID，Executor 现在解析 33-byte StateVector、验证目标角色和阶段，并只注入一次公开状态与已门控的安全 Memory 摘要。该修复未重新运行或修改 M9/M9.1 正式记录；M9.1 报告仍绑定 `c79fd4826627bf61faf5d90540a014d243a59edd`。

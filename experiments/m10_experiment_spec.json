@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "m10_compact_protocol_v3",
+  "result_scope": "m10_mock_or_real_canary",
+  "groups": {
+    "C1": "Text Multi-hop Baseline",
+    "C2": "CompactProtocol V2 JSON",
+    "C3": "CompactProtocol V3 Binary Reference + State Delta",
+    "C4": "V3 + Novelty Gate + Sparse Routing"
+  },
+  "logical_flow": ["Planner", "Retriever", "Executor", "Summarizer"],
+  "datasets": ["mbpp", "humaneval"],
+  "seeds": [42, 43, 44],
+  "tasks_per_sequence": 10,
+  "generation_parameters": {
+    "temperature": 0,
+    "max_tokens": 256,
+    "concurrency": 1
+  },
+  "tokenizer": {
+    "required_family": "Llama-3.1-8B",
+    "local_path_env": "M10_TOKENIZER_PATH",
+    "missing_value": "unavailable",
+    "allow_download": false
+  },
+  "bootstrap": {
+    "resamples": 2000,
+    "confidence": 0.95,
+    "seed": 20260717,
+    "noninferiority_margin": -0.05
+  },
+  "acceptance_references": {
+    "agent_text_token_reduction": 0.35,
+    "wire_byte_reduction": 0.50,
+    "provider_prompt_tokens_not_above_c1": true,
+    "quality_margin": -0.05,
+    "semantic_hash_match_rate": 1.0,
+    "infrastructure_failures": 0
+  },
+  "protected_revisions": {
+    "m9": "cc7aac0417afb6acab47baaf7449459692fa9444",
+    "m9_1": "c79fd4826627bf61faf5d90540a014d243a59edd",
+    "release_tag": "v1.0.0-experiment"
+  }
+}
