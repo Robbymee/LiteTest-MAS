@@ -441,3 +441,16 @@ M10 当前满足本地正式实验的工程与通信条件；质量配对在本�
 质量状态仍记录为 `true`，但限定为本次固定 20 个唯一任务、temperature=0 确定性推理下所有配对差值为 0；不得解释为三 seed 独立样本或广泛统计泛化证据。新增 `scripts/analyze_m10_formal_statistics.py` 和 `scripts/compare_m10_platform_results.py` 仅用于公开后处理与跨平台比较，不改变 formal freeze 的核心实验运行代码。
 
 唯一下一步：提交 Windows 正式报告与公开图表后，在真正的 openEuler 24.03-LTS-SP3 环境上按 O1/O2/O3 门控执行跨平台复现。
+## M10 openEuler 跨平台复现完成（2026-07-20）
+
+M10 已在 openEuler 24.03-LTS-SP3 virtual machine 上完成 O1/O2 门控和 240 条正式复现。openEuler checkout formal freeze `87258a0841bce3eb10e0feea71412ac37d91710d`，source tree hash `fcdef8780279fae9a4ca1736926d6843e967cfef`，task plan hash `1c57f3226e925712174fb3b22223cb9d963bfdc9011e2b4b7226cf1437f97060`，tokenizer metadata hash `6edb30b3dc846025c1e9f192936f3ee1290273d2a793135f7af798d0ed9e364b`。openEuler 全量测试为 `132 passed, 1 skipped`。为加载 tokenizer，openEuler 通过离线 manylinux wheels 安装 `transformers` 和 `tokenizers`；未修改源码、协议算法、Spec、任务或评测逻辑。
+
+模型服务为同一 Windows-hosted llama.cpp GGUF，通过 SSH reverse tunnel 映射到 openEuler runner 的 `127.0.0.1:8000`；模型 artifact SHA256 为 `7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c`。因此本次结论是 openEuler runner 与协议/评测复现，模型服务不是 openEuler 本机加载。
+
+O1 smoke 合计 `8/8` records，O2 single-seed cross-dataset sequence 合计 `80/80` records，均通过审计。正式目录 `runs/m10/openeuler_formal_cross_dataset_240_20260720/` 审计为 `valid=true`，record count `240`，semantic hash `1.0`，prompt coverage `1.0`，infrastructure failure `0`，unknown reference `0`，public leakage `0`，duplicate registration bytes `0`。
+
+openEuler pooled 指标与 Windows 完全一致：C1 `105282` wire bytes、C2 `84264`、C3 `35388`、C4 `35148`；C2/C3/C4 saving 为 `19.96%`、`66.39%`、`66.62%`；四组 Provider Prompt Token 均为 `11250`，Completion Token 均为 `2241`，task success 均为 `42/60`，official tests 均为 `93/123`。跨平台比较为 `reproduced`，candidate agreement、task success agreement 和 official result agreement 均为 `1.0`，wire/prompt token relative difference 均为 `0.0`。
+
+当前可作为最终比赛报告结论：CompactProtocol V3 在 Windows 与 openEuler 24.03-LTS-SP3 的固定任务、固定模型 artifact 和固定推理设置下，均显著降低 Agent 间 Wire Bytes，并在本次评测任务上保持与 Text baseline 相同的观察质量。仍不得声明三 seed 是独立随机样本、C4 稳定节省 Provider Prompt Token、StateVector 或 Memory 单独提升质量，或约 66% saving 可泛化到所有 Agent 系统。
+
+唯一下一步：整理最终交付包时只引用本次 Windows 与 openEuler 的公开 aggregate、audit、comparison 和报告，不纳入 `_v1` 作废诊断目录。

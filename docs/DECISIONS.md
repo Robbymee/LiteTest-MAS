@@ -159,3 +159,6 @@ Markdown 合规不等于最终赛事交付完成。严格审计在真实承诺�
 87. M10 通信 saving 的三 seed 点值区间只允许命名为 `seed_replicate_ci` 或 deterministic sequence result；task-level uncertainty 必须另行报告 `task_cluster_bootstrap_ci` 和 `dataset_stratified_bootstrap_ci`。Windows 正式结果中 C2 的 task-cluster CI 不是点值，说明 seed-replicate interval 不能代表任务层统计不确定性。Break-even 必须同时报告 MBPP、HumanEval+ 和 pooled，避免 pooled 结果掩盖 MBPP C2 第 4 轮才 break even。
 
 88. M10 质量非劣状态 `true` 的语义限定为本次固定 20 个唯一任务、固定模型、temperature=0 推理设置下的配对差值为 0。不得将其扩展为所有代码任务的统计非劣证明，不得将三个 deterministic seeds 解释为独立随机样本。openEuler 复现通过前，Windows 结果仍不能作为最终跨平台结论。
+89. M10 openEuler 复现固定使用 formal freeze `87258a0841bce3eb10e0feea71412ac37d91710d` 和 source tree hash `fcdef8780279fae9a4ca1736926d6843e967cfef`。openEuler runner、Tokenizer、Parser、Sandbox、official evaluator、协议计量和公开聚合均在 openEuler 24.03-LTS-SP3 VM 中执行；模型服务使用同一 Windows-hosted llama.cpp GGUF，并通过 SSH reverse tunnel 暴露为 openEuler 的 `127.0.0.1:8000`。因此该复现可证明 openEuler runner 与协议/评测跨平台一致，但不得表述为 openEuler 本机加载模型权重。
+
+90. M10 openEuler O1/O2 门控均通过后才启动 240 条正式复现。正式 openEuler 结果与 Windows 在 wire bytes、Provider Prompt/Completion Token、candidate SHA、task success 和 official-test pass count 上完全一致，`cross_platform_reproduction_status=reproduced`。最终可声明结论限定为固定任务、固定模型 artifact、固定 temperature=0 推理设置下 CompactProtocol V3 显著降低 Agent 间 Wire Bytes 且观察质量与 Text baseline 相同；不得外推到所有 Agent 系统或所有代码任务。
