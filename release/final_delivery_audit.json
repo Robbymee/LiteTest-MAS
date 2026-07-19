@@ -1,0 +1,39 @@
+{
+  "valid": false,
+  "errors": [
+    "commitment_letter_missing",
+    "ppt_requires_final_m10_revision",
+    "demo_video_not_final"
+  ],
+  "checks": {
+    "tests_returncode": 0,
+    "git_diff_check_returncode": 0,
+    "git_status_returncode": 0,
+    "tracked_or_untracked_status_short": [
+      "?? dashboard-output/",
+      "?? reports/m10/mbpp-preformal-3seed-figures-20260719/",
+      "?? reports/m10/real-canary-figures-20260718/",
+      "?? reports/m10/real-sequence-seed42-figures-20260718/",
+      "?? reports/m10/real-sequence-seed42-registry-dedup-figures-20260718-v2/",
+      "?? reports/m10/real-sequence-seed42-registry-dedup-figures-20260718/",
+      "?? reports/m10/real-sequence-seed42-safe-compiler-figures-20260718-v2/",
+      "?? reports/m10/real-sequence-seed42-safe-compiler-figures-20260718/"
+    ],
+    "missing_required_files": [],
+    "commitment_letter_status": "missing",
+    "ppt_status": "requires_final_m10_revision",
+    "video_status": "not_final_short_silent",
+    "forbidden_public_hits": [],
+    "windows_records": 240,
+    "openeuler_records": 240,
+    "windows_audit_valid": true,
+    "openeuler_audit_valid": true,
+    "runner_protocol_reproduction_status": "reproduced",
+    "native_inference_reproduction_status": "not_run",
+    "full_native_cross_platform_inference_status": "unavailable"
+  },
+  "notes": [
+    "valid=false is expected until the signed commitment letter and final narrated demo video are supplied.",
+    "The audit does not rerun model experiments."
+  ]
+}
