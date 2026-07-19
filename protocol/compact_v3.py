@@ -106,7 +106,7 @@ class CompactProtocolV3:
                 "actual_wire_bytes": len(payload),
                 "control_plane_bytes": len(payload),
                 "data_plane_bytes": 0,
-                "duplicate_registration_bytes": 0 if registration_required else reference.registration_bytes,
+                "duplicate_registration_bytes": 0,
                 "sequence_registry_hit": not novel,
             })
         packet = self.state.encode(state)
