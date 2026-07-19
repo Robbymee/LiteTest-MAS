@@ -1,0 +1,64 @@
+{
+  "valid": false,
+  "cbor2_available": false,
+  "msgpack_available": false,
+  "codec_frozen": false,
+  "vectors": [
+    {
+      "name": "HELLO",
+      "semantic_object_hash": "83c8d85607c063fa854168fc446353d6c64048fae8619c6034bbf4d4eb087909",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    },
+    {
+      "name": "CAPABILITY_REGISTRATION",
+      "semantic_object_hash": "1372eedfb275e3eb8c781187545271697c1f8c146dd31e64337419fd621afa82",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    },
+    {
+      "name": "ACTION",
+      "semantic_object_hash": "c840f70b9269959072a497aaf3c7ebe906fea8ed753529a3a711cb4f32e7b373",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    },
+    {
+      "name": "STATE",
+      "semantic_object_hash": "56c892ebf9310d67bbbea5b37ee5c188f700ac176c9d70e9ad1ab3bc09f97cfe",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    },
+    {
+      "name": "MEMORY",
+      "semantic_object_hash": "0b2e9c590a292e40010b525ce7398d10eba52f720f4b3eab9a1cfa2bc7d1f827",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    },
+    {
+      "name": "ACK",
+      "semantic_object_hash": "d1d3a8bbb5237ecfdc78a1938070cd19630b45208c9df6cabce3ba7326696acc",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    },
+    {
+      "name": "ERROR",
+      "semantic_object_hash": "955fecc877d2f20c7a2d40d74a7de802dfc0ec2d6ac854776ed93faf61048819",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    },
+    {
+      "name": "RECONNECT",
+      "semantic_object_hash": "0b8a229e395fff2e2fdc089bf0eb044135425c8d230c2dafa5f3afb53b48ece0",
+      "encoded_payload_sha256": "unavailable_codec_not_frozen",
+      "payload_length": "unavailable_codec_not_frozen",
+      "decoded_object_hash": "unavailable_codec_not_frozen"
+    }
+  ]
+}

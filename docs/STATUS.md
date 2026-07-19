@@ -474,3 +474,12 @@ Transport 阶段 1 已实现固定二进制帧头、checksum、payload length �
 Sandbox 当前能力级别为 `process_timeout_only`。`scripts/audit_m11_sandbox.py` 显示 `import os`、`import subprocess`、`import socket`、读取 env、`eval/exec` 被 static policy blocked；无限循环和过大 stdout 被 limited。该 fallback 不等价于 Linux namespace/bubblewrap 隔离，后续 openEuler 阶段必须单独验证强隔离能力。
 
 验收命令：`python -m pytest tests/m11 -q` 为 `5 passed`；`python -m pytest tests -q` 为 `138 passed`；`git diff --check` 通过。尚未创建 M11 freeze，因为真实 TCP/Unix socket、最终 CBOR/MessagePack codec、真实 task_id 绑定和 freeze 前 policy hash 仍未完成。
+## M11 Stage 2 Windows 离线基础设施推进（2026-07-19）
+
+在分支 `experiment/m11-authentic-mas-transport-codeact` 上继续推进 M11 Stage 2。已实现真实 AF_INET loopback `TcpSocketTransport`，发送端使用循环 `socket.send()` 累计 `actual_bytes_written`，接收端使用 `read_exact()` 累计 `actual_bytes_read`；`scripts/audit_m11_socket_transport.py` 在 Windows 本地通过，两个测试消息的 sender/receiver application-layer bytes 完全一致。新增进程级 Agent Worker/Broker，`runtime/agent_worker.py` 确保 `backend.generate()` 发生在角色 worker 进程内；Windows mock process gate 显示 Planner、Retriever、Solver、Critic、Summarizer 分别运行在 5 个独立 PID，request_id 和 prompt_hash 均不同。
+
+已从 MBPP-Sanitized 公开字段绑定 M11 真实 task_id，不读取 official/private tests，不依据 M10 成败或模型输出反向选择。当前 manifest hash：related task manifest `4e6b1689b8b96ce2375ba04cd01ceb26fd5f26a93f934bf5057499f73ca53be6`，negative control manifest `b8e836c98dd99b70b54b5cbd970bdb3b08cfe6dc2a5127ca49095380147b8879`，task relation graph `42a9d82adf135bc1eb15b2844cfd0273cd9a8fac6b46fd5b03513d3825400233`。Memory policy hash 为 `743a46a8b2d4d54b06ab7762d5222301994a1464168fc7669cb2aa66cfd1faa8`，sandbox policy hash 为 `41d8bb0c98ab21a3d14fc1ee2c94e3bd516f09de5dcdca8e5c6c2303c8cd85d0`。
+
+Stage 2 Windows offline gate 目录为 `runs/m11/stage2_windows_offline_gate_20260720/`，包含 process、TCP socket、sandbox、memory policy 和 codec gate。process/TCP/sandbox/memory gate 在 Windows 侧通过；codec gate 按预注册规则保持 invalid，因为当前环境未安装 `cbor2` 或 `msgpack`，且 openEuler 同版本依赖未验证。openEuler offline gate 未执行，目录 `runs/m11/stage2_openeuler_offline_gate_20260720/` 仅写入 blocker：当前 Windows workspace turn 没有 openEuler runner 访问通道。
+
+因此本阶段不得创建 M11 freeze，不得运行 real canary。当前可声明的真实进展限于 Windows 本地真实 socket byte accounting、进程级 worker mock gate、公开任务绑定和 policy 文件；不能声明跨平台 golden vector 一致、openEuler sandbox 强隔离、真实模型多 Agent 证据、T1/T4 canary 结果或进入十任务实验条件已满足。

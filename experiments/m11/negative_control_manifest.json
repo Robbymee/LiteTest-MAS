@@ -1,10 +1,102 @@
 {
-  "schema_version": "m11.0",
+  "schema_version": "m11.1",
   "selected_before_llm_run": true,
-  "hidden_test_free": true,
-  "result_blind_selection": true,
   "tasks": [
-    {"task_id": "mbpp_sanitized:negative_01", "family_id": "negative_control", "public_signature": "def solve_math_01(n: int) -> int", "algorithm_family": "number_theory", "edge_case_tags": ["integer"], "relation_score": 0.12, "reusable_knowledge": "Not related to string/list transfer.", "transfer_preconditions": ["none"], "selection_reason": "Different algorithm family with similar public length.", "selection_algorithm": "public_field_negative_match"},
-    {"task_id": "mbpp_sanitized:negative_02", "family_id": "negative_control", "public_signature": "def solve_geometry_01(points: list[tuple[int,int]]) -> int", "algorithm_family": "geometry", "edge_case_tags": ["coordinates"], "relation_score": 0.10, "reusable_knowledge": "Reject unrelated memory.", "transfer_preconditions": ["none"], "selection_reason": "Different family for risk gate.", "selection_algorithm": "public_field_negative_match"}
-  ]
+    {
+      "dataset": "mbpp_sanitized",
+      "task_id": "mbpp_sanitized:605",
+      "public_description_hash": "0c5b25e9ea1a6eccfe7567745583b3f4e86bf7377544724c0d30b7fef703a60c",
+      "public_signature": "prime_num(num)",
+      "family_id": "negative_control",
+      "algorithm_family": "unrelated_public_algorithm_family",
+      "edge_case_tags": [
+        "negative_control"
+      ],
+      "selection_score": 3,
+      "selection_reason": "public keyword negative-control selection with different algorithm family",
+      "public_example_count": 0,
+      "description_token_count": 13,
+      "selected_before_real_llm_run": true,
+      "result_blind_selection": true,
+      "future_task_blind": true,
+      "hidden_test_free": true
+    },
+    {
+      "dataset": "mbpp_sanitized",
+      "task_id": "mbpp_sanitized:166",
+      "public_description_hash": "b79be8730fd38dda6f24fefbd3c4f6b4ff951e9f6c6031e81b64dac918051975",
+      "public_signature": "find_even_pair(A)",
+      "family_id": "negative_control",
+      "algorithm_family": "unrelated_public_algorithm_family",
+      "edge_case_tags": [
+        "negative_control"
+      ],
+      "selection_score": 2,
+      "selection_reason": "public keyword negative-control selection with different algorithm family",
+      "public_example_count": 0,
+      "description_token_count": 20,
+      "selected_before_real_llm_run": true,
+      "result_blind_selection": true,
+      "future_task_blind": true,
+      "hidden_test_free": true
+    },
+    {
+      "dataset": "mbpp_sanitized",
+      "task_id": "mbpp_sanitized:239",
+      "public_description_hash": "4387e104126edf4f38e73370ad915a9eadc8ff21e946da0495e285a5b6072d1d",
+      "public_signature": "get_total_number_of_sequences(m, n)",
+      "family_id": "negative_control",
+      "algorithm_family": "unrelated_public_algorithm_family",
+      "edge_case_tags": [
+        "negative_control"
+      ],
+      "selection_score": 2,
+      "selection_reason": "public keyword negative-control selection with different algorithm family",
+      "public_example_count": 0,
+      "description_token_count": 47,
+      "selected_before_real_llm_run": true,
+      "result_blind_selection": true,
+      "future_task_blind": true,
+      "hidden_test_free": true
+    },
+    {
+      "dataset": "mbpp_sanitized",
+      "task_id": "mbpp_sanitized:253",
+      "public_description_hash": "ef3831c879e4db38a6e81dca80bb7ce618c8974675d1a671ba057958f90ac5dd",
+      "public_signature": "count_integer(list1)",
+      "family_id": "negative_control",
+      "algorithm_family": "unrelated_public_algorithm_family",
+      "edge_case_tags": [
+        "negative_control"
+      ],
+      "selection_score": 2,
+      "selection_reason": "public keyword negative-control selection with different algorithm family",
+      "public_example_count": 0,
+      "description_token_count": 15,
+      "selected_before_real_llm_run": true,
+      "result_blind_selection": true,
+      "future_task_blind": true,
+      "hidden_test_free": true
+    },
+    {
+      "dataset": "mbpp_sanitized",
+      "task_id": "mbpp_sanitized:256",
+      "public_description_hash": "3fdee752daf72e6ad870710b574d5b14b9cf4cdf10de76f851253de32643cd6e",
+      "public_signature": "count_Primes_nums(n)",
+      "family_id": "negative_control",
+      "algorithm_family": "unrelated_public_algorithm_family",
+      "edge_case_tags": [
+        "negative_control"
+      ],
+      "selection_score": 2,
+      "selection_reason": "public keyword negative-control selection with different algorithm family",
+      "public_example_count": 0,
+      "description_token_count": 23,
+      "selected_before_real_llm_run": true,
+      "result_blind_selection": true,
+      "future_task_blind": true,
+      "hidden_test_free": true
+    }
+  ],
+  "negative_control_hash": "a44cb9e76b50f540130cfe6dc37dccc1e97ee868f19d9f5da09b55387c8cba04"
 }

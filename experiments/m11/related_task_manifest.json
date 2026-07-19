@@ -1,31 +1,218 @@
 {
-  "schema_version": "m11.0",
+  "schema_version": "m11.1",
   "selected_before_llm_run": true,
-  "future_task_blind": true,
-  "hidden_test_free": true,
-  "result_blind_selection": true,
+  "candidate_pool_hash": "b360ba5874ac6b93bf150936bd3f6a9f5107013e44b39374e611e7de8a1ffd8e",
   "families": [
     {
       "family_id": "family_a_string_boundaries",
-      "description": "String boundary, pattern matching, and text processing tasks",
       "tasks": [
-        {"task_id": "mbpp_sanitized:string_01", "public_signature": "def solve_string_01(s: str) -> str", "algorithm_family": "string_processing", "edge_case_tags": ["empty", "case", "delimiter"], "relation_score": 0.81, "reusable_knowledge": "Normalize and preserve edge cases.", "transfer_preconditions": ["string input"], "selection_reason": "Public description and signature indicate string boundary handling.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:string_02", "public_signature": "def solve_string_02(s: str) -> bool", "algorithm_family": "string_processing", "edge_case_tags": ["pattern", "negative"], "relation_score": 0.78, "reusable_knowledge": "Check negative wording before positive cases.", "transfer_preconditions": ["boolean return"], "selection_reason": "Public tags match pattern checking.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:string_03", "public_signature": "def solve_string_03(words: list[str]) -> list[str]", "algorithm_family": "string_processing", "edge_case_tags": ["list_of_strings", "filter"], "relation_score": 0.75, "reusable_knowledge": "Preserve order while filtering.", "transfer_preconditions": ["sequence input"], "selection_reason": "Public signature contains list of strings.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:string_04", "public_signature": "def solve_string_04(s: str, n: int) -> str", "algorithm_family": "string_processing", "edge_case_tags": ["numeric_bound", "slice"], "relation_score": 0.73, "reusable_knowledge": "Clamp numeric boundaries.", "transfer_preconditions": ["integer parameter"], "selection_reason": "Public signature mixes string and integer bound.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:string_05", "public_signature": "def solve_string_05(s: str) -> int", "algorithm_family": "string_processing", "edge_case_tags": ["count", "empty"], "relation_score": 0.72, "reusable_knowledge": "Count only specified public pattern.", "transfer_preconditions": ["counting objective"], "selection_reason": "Public description category is text counting.", "selection_algorithm": "public_field_keyword_graph"}
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:118",
+          "public_description_hash": "10ebfef9cbfe38baba69f27885d55286ceedfb5ab08fe4d335583a611bbbcd3b",
+          "public_signature": "string_to_list(string)",
+          "family_id": "family_a_string_boundaries",
+          "algorithm_family": "string_processing",
+          "edge_case_tags": [
+            "string",
+            "boundary"
+          ],
+          "selection_score": 3,
+          "selection_reason": "public keyword match on string/text/pattern fields",
+          "public_example_count": 0,
+          "description_token_count": 17,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:16",
+          "public_description_hash": "1cad3cce5762049c38b438eb6fef4ece43ecfdcb814841249bea81d3e04e02a2",
+          "public_signature": "text_lowercase_underscore(text)",
+          "family_id": "family_a_string_boundaries",
+          "algorithm_family": "string_processing",
+          "edge_case_tags": [
+            "string",
+            "boundary"
+          ],
+          "selection_score": 3,
+          "selection_reason": "public keyword match on string/text/pattern fields",
+          "public_example_count": 0,
+          "description_token_count": 23,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:285",
+          "public_description_hash": "2da834057c58f2364f8997110ae2b6e3aca9a92edc562a84062536d6fba71cdf",
+          "public_signature": "text_match_two_three(text)",
+          "family_id": "family_a_string_boundaries",
+          "algorithm_family": "string_processing",
+          "edge_case_tags": [
+            "string",
+            "boundary"
+          ],
+          "selection_score": 3,
+          "selection_reason": "public keyword match on string/text/pattern fields",
+          "public_example_count": 0,
+          "description_token_count": 19,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:565",
+          "public_description_hash": "1c32db73859e052c2039e21acd524bd30e130137c76162e6dcd67af2452c7fb9",
+          "public_signature": "split(word)",
+          "family_id": "family_a_string_boundaries",
+          "algorithm_family": "string_processing",
+          "edge_case_tags": [
+            "string",
+            "boundary"
+          ],
+          "selection_score": 3,
+          "selection_reason": "public keyword match on string/text/pattern fields",
+          "public_example_count": 0,
+          "description_token_count": 10,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:7",
+          "public_description_hash": "b15a27b7793fa576ffbd86d70aba1f05387143fe6a0f0d07fa81d2db1722058d",
+          "public_signature": "find_char_long(text)",
+          "family_id": "family_a_string_boundaries",
+          "algorithm_family": "string_processing",
+          "edge_case_tags": [
+            "string",
+            "boundary"
+          ],
+          "selection_score": 3,
+          "selection_reason": "public keyword match on string/text/pattern fields",
+          "public_example_count": 0,
+          "description_token_count": 17,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        }
       ]
     },
     {
       "family_id": "family_b_sequence_aggregation",
-      "description": "List, sequence filtering, and aggregation tasks",
       "tasks": [
-        {"task_id": "mbpp_sanitized:list_01", "public_signature": "def solve_list_01(xs: list[int]) -> int", "algorithm_family": "sequence_aggregation", "edge_case_tags": ["empty", "sum"], "relation_score": 0.80, "reusable_knowledge": "Handle empty input before aggregation.", "transfer_preconditions": ["list input"], "selection_reason": "Public signature and description indicate aggregation.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:list_02", "public_signature": "def solve_list_02(xs: list[int]) -> list[int]", "algorithm_family": "sequence_filtering", "edge_case_tags": ["filter", "order"], "relation_score": 0.77, "reusable_knowledge": "Preserve original order after filtering.", "transfer_preconditions": ["list return"], "selection_reason": "Public tags match filtering.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:list_03", "public_signature": "def solve_list_03(xs: list[int], k: int) -> bool", "algorithm_family": "sequence_search", "edge_case_tags": ["threshold", "negative"], "relation_score": 0.74, "reusable_knowledge": "Check threshold equality carefully.", "transfer_preconditions": ["threshold parameter"], "selection_reason": "Public signature contains list and threshold.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:list_04", "public_signature": "def solve_list_04(xs: list[tuple[int,int]]) -> list[int]", "algorithm_family": "sequence_transform", "edge_case_tags": ["tuple", "map"], "relation_score": 0.72, "reusable_knowledge": "Unpack tuple shapes explicitly.", "transfer_preconditions": ["tuple elements"], "selection_reason": "Public type has tuple list.", "selection_algorithm": "public_field_keyword_graph"},
-        {"task_id": "mbpp_sanitized:list_05", "public_signature": "def solve_list_05(xs: list[int]) -> float", "algorithm_family": "sequence_aggregation", "edge_case_tags": ["average", "empty"], "relation_score": 0.71, "reusable_knowledge": "Define empty behavior from public spec.", "transfer_preconditions": ["numeric aggregation"], "selection_reason": "Public description indicates averaging.", "selection_algorithm": "public_field_keyword_graph"}
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:119",
+          "public_description_hash": "b2ef2ad82556c3af687d860527f3adabba572b411e2d7aa2a4896cbf35c9796c",
+          "public_signature": "search(arr)",
+          "family_id": "family_b_sequence_aggregation",
+          "algorithm_family": "sequence_processing",
+          "edge_case_tags": [
+            "list",
+            "aggregation"
+          ],
+          "selection_score": 4,
+          "selection_reason": "public keyword match on list/array/sequence fields",
+          "public_example_count": 0,
+          "description_token_count": 16,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:223",
+          "public_description_hash": "16401cb02a996a5c65c21cb7fe6aa18776c283bbf4020860813257b3d6b46bce",
+          "public_signature": "is_majority(arr, n, x)",
+          "family_id": "family_b_sequence_aggregation",
+          "algorithm_family": "sequence_processing",
+          "edge_case_tags": [
+            "list",
+            "aggregation"
+          ],
+          "selection_score": 4,
+          "selection_reason": "public keyword match on list/array/sequence fields",
+          "public_example_count": 0,
+          "description_token_count": 41,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:245",
+          "public_description_hash": "e217646481fd3e505fdca848cf8ea6456357c26e5d5fd3e03c296e6fde5a8158",
+          "public_signature": "max_sum(arr)",
+          "family_id": "family_b_sequence_aggregation",
+          "algorithm_family": "sequence_processing",
+          "edge_case_tags": [
+            "list",
+            "aggregation"
+          ],
+          "selection_score": 4,
+          "selection_reason": "public keyword match on list/array/sequence fields",
+          "public_example_count": 0,
+          "description_token_count": 33,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:306",
+          "public_description_hash": "18cc7fcd1f702a34ab722d817f564a621e69e625082cf5b8f151ec2469fe44f4",
+          "public_signature": "max_sum_increasing_subseq(a, n, index, k)",
+          "family_id": "family_b_sequence_aggregation",
+          "algorithm_family": "sequence_processing",
+          "edge_case_tags": [
+            "list",
+            "aggregation"
+          ],
+          "selection_score": 4,
+          "selection_reason": "public keyword match on list/array/sequence fields",
+          "public_example_count": 0,
+          "description_token_count": 32,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        },
+        {
+          "dataset": "mbpp_sanitized",
+          "task_id": "mbpp_sanitized:597",
+          "public_description_hash": "b16e72065a1068db3447af4ff528afe424d708b3804bd679de672a22ac395995",
+          "public_signature": "find_kth(arr1, arr2, k)",
+          "family_id": "family_b_sequence_aggregation",
+          "algorithm_family": "sequence_processing",
+          "edge_case_tags": [
+            "list",
+            "aggregation"
+          ],
+          "selection_score": 4,
+          "selection_reason": "public keyword match on list/array/sequence fields",
+          "public_example_count": 0,
+          "description_token_count": 13,
+          "selected_before_real_llm_run": true,
+          "result_blind_selection": true,
+          "future_task_blind": true,
+          "hidden_test_free": true
+        }
       ]
     }
-  ]
+  ],
+  "selected_task_plan_hash": "7ecb51bdfbca722c092f5dd322358266a8b5e1dd1849511990d926616cf14516"
 }

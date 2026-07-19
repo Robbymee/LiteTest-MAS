@@ -1,9 +1,22 @@
 {
-  "schema_version": "m11.0",
-  "nodes": ["family_a_string_boundaries", "family_b_sequence_aggregation", "negative_control"],
-  "edges": [
-    {"source": "family_a_string_boundaries", "target": "family_b_sequence_aggregation", "relation": "weak_public_similarity", "weight": 0.2},
-    {"source": "family_a_string_boundaries", "target": "negative_control", "relation": "negative", "weight": 0.0},
-    {"source": "family_b_sequence_aggregation", "target": "negative_control", "relation": "negative", "weight": 0.0}
-  ]
+  "schema_version": "m11.1",
+  "family_assignment_hash": "fb788025ff4747f6451e7b8399cb638247a02abb6459672d95dd3684eef6e17f",
+  "nodes": [
+    "mbpp_sanitized:118",
+    "mbpp_sanitized:16",
+    "mbpp_sanitized:285",
+    "mbpp_sanitized:565",
+    "mbpp_sanitized:7",
+    "mbpp_sanitized:119",
+    "mbpp_sanitized:223",
+    "mbpp_sanitized:245",
+    "mbpp_sanitized:306",
+    "mbpp_sanitized:597",
+    "mbpp_sanitized:605",
+    "mbpp_sanitized:166",
+    "mbpp_sanitized:239",
+    "mbpp_sanitized:253",
+    "mbpp_sanitized:256"
+  ],
+  "edges": []
 }

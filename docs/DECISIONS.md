@@ -178,3 +178,10 @@ Markdown 合规不等于最终赛事交付完成。严格审计在真实承诺�
 98. M11 Memory 主结果必须来自真实公开任务经验，MemoryRecord 不得包含 candidate code、raw response、private/official tests、private traceback 或 reference solution。Memory hit、accept、reuse、applied、helpful、harmful 必须分开；单纯命中或注入不能算 helpful。
 
 99. M11 当前 sandbox fallback 能力级别固定为 `process_timeout_only`，只能声明静态危险模式阻断、subprocess timeout 和输出截断，不得声明完全安全或与 Linux namespace 等价。openEuler 强隔离能力必须在后续阶段单独审计。
+100. M11 Stage 2 的 Windows 本地 TCP Transport 采用 AF_INET loopback OS socket，发送端以 `socket.send()` 返回值累计 `actual_bytes_written`，接收端以 `recv()` 返回值累计 `actual_bytes_read`。该指标命名为 application-layer bytes，不包含 TCP/IP/Ethernet header，不得与 Provider Token 混用。当前 ACK/retry/reconnect 只有字段和基础 reconnect fixture，完整状态机未冻结前不得作为正式通信证据。
+
+101. M11 进程级 Agent 真实性以 worker 进程内 provider 调用为准。Broker 可以启动 worker、发送公开 prompt、收集 trace，但不得替 Agent 调用模型。Stage 2 Windows mock gate 仅证明独立进程和 request trace 机制，不等于真实模型多 Agent 证据；真实 canary 前仍需在相同 worker 架构中调用真实 OpenAI-compatible endpoint。
+
+102. M11 Codec 决策保持阻塞状态：首选 Canonical CBOR，fallback 为 ordered MessagePack；当前 Windows 环境 `cbor2` 和 `msgpack` 均不可用，openEuler 依赖一致性未验证。按预注册规则，不允许用 UTF-8 JSON 冒充冻结二进制协议，不允许创建 M11 freeze，不允许运行 real canary。
+
+103. M11 真实 task_id 绑定已基于 MBPP-Sanitized 公开字段完成，禁止使用 official/private tests、reference solution、M10 成败或候选输出进行任务选择。当前 task manifest、negative control、Memory policy 和 sandbox policy 均是 freeze 前候选文件；只有 codec、openEuler offline gate、真实 socket gate 和全部审计通过后，才能创建 `experiment: freeze authentic M11 real canary`。

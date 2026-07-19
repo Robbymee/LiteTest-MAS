@@ -1,0 +1,9 @@
+{
+  "schema_version": "m11.codec.1",
+  "preferred_codec": "canonical_cbor",
+  "fallback_codec": "messagepack_ordered",
+  "codec_frozen": false,
+  "freeze_status": "blocked",
+  "blocker": "Neither cbor2 nor msgpack is installed in the current Windows environment; openEuler package parity is not verified.",
+  "json_payload_allowed_for_freeze": false
+}
