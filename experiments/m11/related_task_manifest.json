@@ -1,0 +1,31 @@
+{
+  "schema_version": "m11.0",
+  "selected_before_llm_run": true,
+  "future_task_blind": true,
+  "hidden_test_free": true,
+  "result_blind_selection": true,
+  "families": [
+    {
+      "family_id": "family_a_string_boundaries",
+      "description": "String boundary, pattern matching, and text processing tasks",
+      "tasks": [
+        {"task_id": "mbpp_sanitized:string_01", "public_signature": "def solve_string_01(s: str) -> str", "algorithm_family": "string_processing", "edge_case_tags": ["empty", "case", "delimiter"], "relation_score": 0.81, "reusable_knowledge": "Normalize and preserve edge cases.", "transfer_preconditions": ["string input"], "selection_reason": "Public description and signature indicate string boundary handling.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:string_02", "public_signature": "def solve_string_02(s: str) -> bool", "algorithm_family": "string_processing", "edge_case_tags": ["pattern", "negative"], "relation_score": 0.78, "reusable_knowledge": "Check negative wording before positive cases.", "transfer_preconditions": ["boolean return"], "selection_reason": "Public tags match pattern checking.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:string_03", "public_signature": "def solve_string_03(words: list[str]) -> list[str]", "algorithm_family": "string_processing", "edge_case_tags": ["list_of_strings", "filter"], "relation_score": 0.75, "reusable_knowledge": "Preserve order while filtering.", "transfer_preconditions": ["sequence input"], "selection_reason": "Public signature contains list of strings.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:string_04", "public_signature": "def solve_string_04(s: str, n: int) -> str", "algorithm_family": "string_processing", "edge_case_tags": ["numeric_bound", "slice"], "relation_score": 0.73, "reusable_knowledge": "Clamp numeric boundaries.", "transfer_preconditions": ["integer parameter"], "selection_reason": "Public signature mixes string and integer bound.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:string_05", "public_signature": "def solve_string_05(s: str) -> int", "algorithm_family": "string_processing", "edge_case_tags": ["count", "empty"], "relation_score": 0.72, "reusable_knowledge": "Count only specified public pattern.", "transfer_preconditions": ["counting objective"], "selection_reason": "Public description category is text counting.", "selection_algorithm": "public_field_keyword_graph"}
+      ]
+    },
+    {
+      "family_id": "family_b_sequence_aggregation",
+      "description": "List, sequence filtering, and aggregation tasks",
+      "tasks": [
+        {"task_id": "mbpp_sanitized:list_01", "public_signature": "def solve_list_01(xs: list[int]) -> int", "algorithm_family": "sequence_aggregation", "edge_case_tags": ["empty", "sum"], "relation_score": 0.80, "reusable_knowledge": "Handle empty input before aggregation.", "transfer_preconditions": ["list input"], "selection_reason": "Public signature and description indicate aggregation.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:list_02", "public_signature": "def solve_list_02(xs: list[int]) -> list[int]", "algorithm_family": "sequence_filtering", "edge_case_tags": ["filter", "order"], "relation_score": 0.77, "reusable_knowledge": "Preserve original order after filtering.", "transfer_preconditions": ["list return"], "selection_reason": "Public tags match filtering.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:list_03", "public_signature": "def solve_list_03(xs: list[int], k: int) -> bool", "algorithm_family": "sequence_search", "edge_case_tags": ["threshold", "negative"], "relation_score": 0.74, "reusable_knowledge": "Check threshold equality carefully.", "transfer_preconditions": ["threshold parameter"], "selection_reason": "Public signature contains list and threshold.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:list_04", "public_signature": "def solve_list_04(xs: list[tuple[int,int]]) -> list[int]", "algorithm_family": "sequence_transform", "edge_case_tags": ["tuple", "map"], "relation_score": 0.72, "reusable_knowledge": "Unpack tuple shapes explicitly.", "transfer_preconditions": ["tuple elements"], "selection_reason": "Public type has tuple list.", "selection_algorithm": "public_field_keyword_graph"},
+        {"task_id": "mbpp_sanitized:list_05", "public_signature": "def solve_list_05(xs: list[int]) -> float", "algorithm_family": "sequence_aggregation", "edge_case_tags": ["average", "empty"], "relation_score": 0.71, "reusable_knowledge": "Define empty behavior from public spec.", "transfer_preconditions": ["numeric aggregation"], "selection_reason": "Public description indicates averaging.", "selection_algorithm": "public_field_keyword_graph"}
+      ]
+    }
+  ]
+}

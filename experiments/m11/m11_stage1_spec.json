@@ -1,0 +1,16 @@
+{
+  "experiment_id": "m11_authentic_mas_stage1_offline",
+  "stage": "offline_gate",
+  "temperature": 0,
+  "max_tokens": 256,
+  "model": "local-llama31-8b-instruct",
+  "transport_groups": ["T1", "T2", "T3", "T4"],
+  "statevector_groups": ["SV0", "SV1", "SV2", "SV3", "SV4"],
+  "memory_groups": ["M0", "M1", "M2", "M3", "M4"],
+  "codeact_groups": ["CA0", "CA1", "CA2", "CA3"],
+  "agent_groups": ["A0", "A1", "A2", "A3", "A4"],
+  "memory_policy": {"confidence_threshold": 0.65, "top_k": 3, "token_budget": 128},
+  "sandbox_policy": {"cpu_time_seconds": 2, "wall_time_seconds": 5, "memory_mb": 256, "output_bytes": 8192, "allow_network": false, "allow_subprocess": false},
+  "protocol_codec_status": "canonical_json_payload_until_cbor_or_msgpack_dependency_is_frozen",
+  "real_canary_allowed": false
+}

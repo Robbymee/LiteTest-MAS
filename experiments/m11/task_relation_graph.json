@@ -1,0 +1,9 @@
+{
+  "schema_version": "m11.0",
+  "nodes": ["family_a_string_boundaries", "family_b_sequence_aggregation", "negative_control"],
+  "edges": [
+    {"source": "family_a_string_boundaries", "target": "family_b_sequence_aggregation", "relation": "weak_public_similarity", "weight": 0.2},
+    {"source": "family_a_string_boundaries", "target": "negative_control", "relation": "negative", "weight": 0.0},
+    {"source": "family_b_sequence_aggregation", "target": "negative_control", "relation": "negative", "weight": 0.0}
+  ]
+}

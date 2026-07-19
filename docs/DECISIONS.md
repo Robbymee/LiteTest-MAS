@@ -167,3 +167,14 @@ Markdown 合规不等于最终赛事交付完成。严格审计在真实承诺�
 92. M10 跨平台复现状态必须拆分为 Runner/协议栈复现和本机模型推理复现两个维度。本次记录为 `runner_protocol_reproduction_status=reproduced`、`native_inference_reproduction_status=not_run`、`cross_platform_client_reproduction_status=reproduced`、`full_native_cross_platform_inference_status=unavailable`。`native_inference_not_run_reason` 固定为 `insufficient_openEuler_VM_memory_and_remote_model_service_used`；报告可声明 openEuler Runner 复现协议、通信计量、Prompt、候选输出和评测结果，但不得声明 openEuler VM 本机加载或部署了 Llama 3.1-8B GGUF。
 
 93. 最终 Claims Matrix 限定所有结论的允许和禁止表述：C3 只能声明在固定 20 个代码任务、固定模型 artifact 和 temperature=0 设置下 pooled Wire Bytes 降低 66.39%；C4 只能声明保持完整 Prompt 语义后 Wire Bytes 降低 66.62% 且观察质量一致；质量结论限于本次固定任务配对差值为 0；三个 seed 是确定性技术复现，不是独立随机样本；StateVector/Memory 只证明通信字节被独立计量，不证明单独提升总体质量。
+94. M11 作为独立增强阶段从 M10 RC `68f86a5e00edb24a39c0b6203d6184be91a8813a` 分支启动，目录限定为 `experiments/m11/`、`runs/m11/`、`reports/m11/`、`evaluation/m11/` 和 `tests/m11/`。M11 不修改 M9/M9.1 冻结数据、Spec、结果、Dashboard、标签，也不修改 M10 formal freeze `87258a0841bce3eb10e0feea71412ac37d91710d` 或 M10 正式 records。
+
+95. M11 角色命名固定为 Planner、Retriever、Solver、Executor Tool、Critic、Summarizer。候选实现由 Solver Agent 负责；除非真实生成 public tests，否则不得使用 TestGen 名称。Executor 是工具，不计为 LLM Agent；只有真实独立 `backend.generate()` 或等价独立模型推理过程才能计入 llm-backed Agent。
+
+96. M11 阶段 1 的 Transport/Frame 实现只作为离线门控骨架：固定二进制帧头、checksum、payload length 校验和 TransportReceipt 已实现；`InMemoryTransport` 仅用于单元测试，`TcpSocketTransport` 与 `UnixSocketTransport` 当前仍为接口占位，不得作为真实 Transport 证据。真实 canary 前必须实现并验证实际 socket/IPC send/recv、ACK/retry/reconnect，并冻结 payload codec。
+
+97. M11 保留现有 33-byte `StateVectorV2`，不设计不兼容的新 StateVector。M11 需要证明 state_created、state_registered、state_sent、state_received、state_resolved、state_validated 和 state_used_in_* trace；只有 SV2 相比 SV1 产生可审计决策差异时，才能声明 StateVector 被实际用于决策。
+
+98. M11 Memory 主结果必须来自真实公开任务经验，MemoryRecord 不得包含 candidate code、raw response、private/official tests、private traceback 或 reference solution。Memory hit、accept、reuse、applied、helpful、harmful 必须分开；单纯命中或注入不能算 helpful。
+
+99. M11 当前 sandbox fallback 能力级别固定为 `process_timeout_only`，只能声明静态危险模式阻断、subprocess timeout 和输出截断，不得声明完全安全或与 Linux namespace 等价。openEuler 强隔离能力必须在后续阶段单独审计。

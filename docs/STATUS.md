@@ -461,3 +461,16 @@ openEuler pooled 指标与 Windows 完全一致：C1 `105282` wire bytes、C2 `8
 跨平台状态口径已拆分：`runner_protocol_reproduction_status=reproduced`，`native_inference_reproduction_status=not_run`，`cross_platform_client_reproduction_status=reproduced`，`full_native_cross_platform_inference_status=unavailable`。原因是 openEuler 24.03-LTS-SP3 Hyper-V VM 作为 Runner 执行协议栈、Parser、Sandbox、Evaluator 和公开聚合，但模型推理服务通过 SSH reverse tunnel 调用 Windows-hosted llama.cpp OpenAI-compatible API；openEuler VM 未本机加载 GGUF。最终报告必须写作 openEuler Runner/协议栈复现，不得写作 openEuler 本机 Llama 3.1-8B 推理部署。
 
 新增最终交付材料位于 `reports/final/`、`release/m10_final_public_manifest.json`、`release/m10_final_checksums.txt`，并新增默认不触发模型调用的复现/校验脚本。PPTX 检查显示现有 `LiteTest-MAS赛事演示.pptx` 为 10 页，但内容仍以 M9/M9.1 为主，未覆盖最新 M10 正式数值和 openEuler Runner 表述；MP4 检查显示 `LiteTest-MAS演示视频.mp4` 为 1280x720、10 fps、44.5 秒且无音轨标记，不能作为最终有声讲解视频。承诺书仍需真实参赛主体提供和签署；若缺失，最终交付审计保持 `valid=false`。
+## M11 Authentic MAS 阶段 0/1 离线启动（2026-07-19）
+
+已从 M10 RC `68f86a5e00edb24a39c0b6203d6184be91a8813a` 新建分支 `experiment/m11-authentic-mas-transport-codeact`。本阶段只完成 Current-System 真实性审计、M11 独立目录、离线 runtime 骨架、mock 故障闭环、Transport receipt、byte ledger、Evidence-Gated Memory schema、StateVector trace 和 sandbox fallback；未运行真实模型 canary，未运行十任务实验，未运行新的 240 条实验，未 push、未 merge main、未创建 tag。
+
+Current-System 审计结论：M10 正式任务每条主要只有一次 `backend.generate()`，位于 `experiments/m10_runner.py` 的候选生成路径；Planner、Retriever、Summarizer 是逻辑角色或 Python/template 处理，不是独立 LLM Agent；Executor 是工具；历史 TestGen 命名不准确，M11 已改由 Solver Agent 负责候选实现。M10 通信字节主要来自进程内序列化/应用层估算，不是 socket/IPC send 边界 receipt。Memory 主结果来自固定公开摘要/runner 选择，不是由真实历史任务经验逐步写入。
+
+M11 新增离线主链为 Planner → Retriever → Solver → Executor Tool → Critic → Solver repair → Executor Tool → Summarizer。mock 故障闭环输出位于 `runs/m11/stage1_mock_gate_20260719/`：`logical_agent_count=6`、`llm_backed_agent_count=5`、`provider_request_count=6`、Planner `1`、Retriever `1`、Solver `2`、Critic `1`、Summarizer `1`、`repair_round_count=1`、`critic_feedback_applied_count=1`、首轮候选 hash 与修复候选 hash 不同。该结果只使用 mock provider，不构成真实模型质量证据。
+
+Transport 阶段 1 已实现固定二进制帧头、checksum、payload length 校验、TransportReceipt 和 `protocol_total_bytes=sum(receipt.total_bytes_written+ack+retry)` 的 golden fixture；`InMemoryTransport` 仅用于单元测试，`TcpSocketTransport`/`UnixSocketTransport` 当前仍为接口占位，不能作为真实 socket 证据。当前环境缺少 `cbor2` 和 `msgpack`，因此 payload codec 在 Spec 中标记为 freeze 前待定；真实 canary 前必须补齐并冻结 CBOR 或 MessagePack 实现。
+
+Sandbox 当前能力级别为 `process_timeout_only`。`scripts/audit_m11_sandbox.py` 显示 `import os`、`import subprocess`、`import socket`、读取 env、`eval/exec` 被 static policy blocked；无限循环和过大 stdout 被 limited。该 fallback 不等价于 Linux namespace/bubblewrap 隔离，后续 openEuler 阶段必须单独验证强隔离能力。
+
+验收命令：`python -m pytest tests/m11 -q` 为 `5 passed`；`python -m pytest tests -q` 为 `138 passed`；`git diff --check` 通过。尚未创建 M11 freeze，因为真实 TCP/Unix socket、最终 CBOR/MessagePack codec、真实 task_id 绑定和 freeze 前 policy hash 仍未完成。

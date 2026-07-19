@@ -1,0 +1,10 @@
+{
+  "schema_version": "m11.0",
+  "selected_before_llm_run": true,
+  "hidden_test_free": true,
+  "result_blind_selection": true,
+  "tasks": [
+    {"task_id": "mbpp_sanitized:negative_01", "family_id": "negative_control", "public_signature": "def solve_math_01(n: int) -> int", "algorithm_family": "number_theory", "edge_case_tags": ["integer"], "relation_score": 0.12, "reusable_knowledge": "Not related to string/list transfer.", "transfer_preconditions": ["none"], "selection_reason": "Different algorithm family with similar public length.", "selection_algorithm": "public_field_negative_match"},
+    {"task_id": "mbpp_sanitized:negative_02", "family_id": "negative_control", "public_signature": "def solve_geometry_01(points: list[tuple[int,int]]) -> int", "algorithm_family": "geometry", "edge_case_tags": ["coordinates"], "relation_score": 0.10, "reusable_knowledge": "Reject unrelated memory.", "transfer_preconditions": ["none"], "selection_reason": "Different family for risk gate.", "selection_algorithm": "public_field_negative_match"}
+  ]
+}
