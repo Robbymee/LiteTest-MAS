@@ -1,9 +1,18 @@
 {
-  "schema_version": "m11.codec.1",
+  "schema_version": "m11.codec.2",
   "preferred_codec": "canonical_cbor",
+  "selected_codec": "canonical_cbor",
+  "package": "cbor2",
+  "version": "5.6.5",
   "fallback_codec": "messagepack_ordered",
   "codec_frozen": false,
+  "windows_verified": true,
+  "openeuler_verified": false,
+  "cross_platform_match": false,
   "freeze_status": "blocked",
-  "blocker": "Neither cbor2 nor msgpack is installed in the current Windows environment; openEuler package parity is not verified.",
+  "blocker": "Canonical CBOR candidate is verified on Windows only. openEuler CPython 3.11 x86_64 installation and golden-vector parity are not verified.",
+  "codec_configuration": {
+    "canonical": true
+  },
   "json_payload_allowed_for_freeze": false
 }

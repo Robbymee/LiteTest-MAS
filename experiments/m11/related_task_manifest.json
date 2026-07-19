@@ -1,218 +1,234 @@
 {
-  "schema_version": "m11.1",
-  "selected_before_llm_run": true,
-  "candidate_pool_hash": "b360ba5874ac6b93bf150936bd3f6a9f5107013e44b39374e611e7de8a1ffd8e",
+  "candidate_pool_hash": "feb07ad83f35119f90f4948e8eca5168ccd83553cd467e9190769144a9a04e61",
   "families": [
     {
       "family_id": "family_a_string_boundaries",
       "tasks": [
         {
+          "algorithm_family": "string_processing",
           "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:118",
+          "description_token_count": 17,
+          "edge_case_tags": [
+            "string",
+            "boundary",
+            "pattern"
+          ],
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
           "public_description_hash": "10ebfef9cbfe38baba69f27885d55286ceedfb5ab08fe4d335583a611bbbcd3b",
+          "public_example_count": 0,
           "public_signature": "string_to_list(string)",
-          "family_id": "family_a_string_boundaries",
-          "algorithm_family": "string_processing",
-          "edge_case_tags": [
-            "string",
-            "boundary"
-          ],
-          "selection_score": 3,
-          "selection_reason": "public keyword match on string/text/pattern fields",
-          "public_example_count": 0,
-          "description_token_count": 17,
-          "selected_before_real_llm_run": true,
           "result_blind_selection": true,
-          "future_task_blind": true,
-          "hidden_test_free": true
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:118"
         },
         {
-          "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:16",
-          "public_description_hash": "1cad3cce5762049c38b438eb6fef4ece43ecfdcb814841249bea81d3e04e02a2",
-          "public_signature": "text_lowercase_underscore(text)",
-          "family_id": "family_a_string_boundaries",
           "algorithm_family": "string_processing",
-          "edge_case_tags": [
-            "string",
-            "boundary"
-          ],
-          "selection_score": 3,
-          "selection_reason": "public keyword match on string/text/pattern fields",
-          "public_example_count": 0,
+          "dataset": "mbpp_sanitized",
           "description_token_count": 23,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
-          "future_task_blind": true,
-          "hidden_test_free": true
-        },
-        {
-          "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:285",
-          "public_description_hash": "2da834057c58f2364f8997110ae2b6e3aca9a92edc562a84062536d6fba71cdf",
-          "public_signature": "text_match_two_three(text)",
-          "family_id": "family_a_string_boundaries",
-          "algorithm_family": "string_processing",
           "edge_case_tags": [
             "string",
-            "boundary"
+            "boundary",
+            "pattern"
           ],
-          "selection_score": 3,
-          "selection_reason": "public keyword match on string/text/pattern fields",
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "1cad3cce5762049c38b438eb6fef4ece43ecfdcb814841249bea81d3e04e02a2",
           "public_example_count": 0,
+          "public_signature": "text_lowercase_underscore(text)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:16"
+        },
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
           "description_token_count": 19,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
-          "future_task_blind": true,
-          "hidden_test_free": true
-        },
-        {
-          "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:565",
-          "public_description_hash": "1c32db73859e052c2039e21acd524bd30e130137c76162e6dcd67af2452c7fb9",
-          "public_signature": "split(word)",
-          "family_id": "family_a_string_boundaries",
-          "algorithm_family": "string_processing",
           "edge_case_tags": [
             "string",
-            "boundary"
+            "boundary",
+            "pattern"
           ],
-          "selection_score": 3,
-          "selection_reason": "public keyword match on string/text/pattern fields",
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "2da834057c58f2364f8997110ae2b6e3aca9a92edc562a84062536d6fba71cdf",
           "public_example_count": 0,
+          "public_signature": "text_match_two_three(text)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:285"
+        },
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
           "description_token_count": 10,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
-          "future_task_blind": true,
-          "hidden_test_free": true
-        },
-        {
-          "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:7",
-          "public_description_hash": "b15a27b7793fa576ffbd86d70aba1f05387143fe6a0f0d07fa81d2db1722058d",
-          "public_signature": "find_char_long(text)",
-          "family_id": "family_a_string_boundaries",
-          "algorithm_family": "string_processing",
           "edge_case_tags": [
             "string",
-            "boundary"
+            "boundary",
+            "pattern"
           ],
-          "selection_score": 3,
-          "selection_reason": "public keyword match on string/text/pattern fields",
-          "public_example_count": 0,
-          "description_token_count": 17,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
+          "family_id": "family_a_string_boundaries",
           "future_task_blind": true,
-          "hidden_test_free": true
+          "hidden_test_free": true,
+          "public_description_hash": "1c32db73859e052c2039e21acd524bd30e130137c76162e6dcd67af2452c7fb9",
+          "public_example_count": 0,
+          "public_signature": "split(word)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:565"
+        },
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 17,
+          "edge_case_tags": [
+            "string",
+            "boundary",
+            "pattern"
+          ],
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "b15a27b7793fa576ffbd86d70aba1f05387143fe6a0f0d07fa81d2db1722058d",
+          "public_example_count": 0,
+          "public_signature": "find_char_long(text)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:7"
         }
       ]
     },
     {
-      "family_id": "family_b_sequence_aggregation",
+      "family_id": "family_b_array_search_order_statistic",
       "tasks": [
         {
+          "algorithm_family": "array_search_order_statistic",
           "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:119",
-          "public_description_hash": "b2ef2ad82556c3af687d860527f3adabba572b411e2d7aa2a4896cbf35c9796c",
-          "public_signature": "search(arr)",
-          "family_id": "family_b_sequence_aggregation",
-          "algorithm_family": "sequence_processing",
+          "description_token_count": 15,
           "edge_case_tags": [
             "list",
-            "aggregation"
+            "search",
+            "order_statistic",
+            "index_boundary"
           ],
-          "selection_score": 4,
-          "selection_reason": "public keyword match on list/array/sequence fields",
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "323b03c8e90dec8afac17fb3176f11d8bccf76b1f4abe340848ece9b82f29dee",
           "public_example_count": 0,
+          "public_signature": "kth_element(arr, k)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:101"
+        },
+        {
+          "algorithm_family": "array_search_order_statistic",
+          "dataset": "mbpp_sanitized",
           "description_token_count": 16,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
           "future_task_blind": true,
-          "hidden_test_free": true
+          "hidden_test_free": true,
+          "public_description_hash": "b2ef2ad82556c3af687d860527f3adabba572b411e2d7aa2a4896cbf35c9796c",
+          "public_example_count": 0,
+          "public_signature": "search(arr)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:119"
         },
         {
+          "algorithm_family": "array_search_order_statistic",
           "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:223",
-          "public_description_hash": "16401cb02a996a5c65c21cb7fe6aa18776c283bbf4020860813257b3d6b46bce",
+          "description_token_count": 29,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "29fcf3d39afa16640d23ba539436627cb081ce89129d769e08196e58d17b5e88",
+          "public_example_count": 0,
           "public_signature": "is_majority(arr, n, x)",
-          "family_id": "family_b_sequence_aggregation",
-          "algorithm_family": "sequence_processing",
-          "edge_case_tags": [
-            "list",
-            "aggregation"
-          ],
-          "selection_score": 4,
-          "selection_reason": "public keyword match on list/array/sequence fields",
-          "public_example_count": 0,
-          "description_token_count": 41,
-          "selected_before_real_llm_run": true,
           "result_blind_selection": true,
-          "future_task_blind": true,
-          "hidden_test_free": true
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:223"
         },
         {
+          "algorithm_family": "array_search_order_statistic",
           "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:245",
-          "public_description_hash": "e217646481fd3e505fdca848cf8ea6456357c26e5d5fd3e03c296e6fde5a8158",
-          "public_signature": "max_sum(arr)",
-          "family_id": "family_b_sequence_aggregation",
-          "algorithm_family": "sequence_processing",
-          "edge_case_tags": [
-            "list",
-            "aggregation"
-          ],
-          "selection_score": 4,
-          "selection_reason": "public keyword match on list/array/sequence fields",
-          "public_example_count": 0,
-          "description_token_count": 33,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
-          "future_task_blind": true,
-          "hidden_test_free": true
-        },
-        {
-          "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:306",
-          "public_description_hash": "18cc7fcd1f702a34ab722d817f564a621e69e625082cf5b8f151ec2469fe44f4",
-          "public_signature": "max_sum_increasing_subseq(a, n, index, k)",
-          "family_id": "family_b_sequence_aggregation",
-          "algorithm_family": "sequence_processing",
-          "edge_case_tags": [
-            "list",
-            "aggregation"
-          ],
-          "selection_score": 4,
-          "selection_reason": "public keyword match on list/array/sequence fields",
-          "public_example_count": 0,
-          "description_token_count": 32,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
-          "future_task_blind": true,
-          "hidden_test_free": true
-        },
-        {
-          "dataset": "mbpp_sanitized",
-          "task_id": "mbpp_sanitized:597",
-          "public_description_hash": "b16e72065a1068db3447af4ff528afe424d708b3804bd679de672a22ac395995",
-          "public_signature": "find_kth(arr1, arr2, k)",
-          "family_id": "family_b_sequence_aggregation",
-          "algorithm_family": "sequence_processing",
-          "edge_case_tags": [
-            "list",
-            "aggregation"
-          ],
-          "selection_score": 4,
-          "selection_reason": "public keyword match on list/array/sequence fields",
-          "public_example_count": 0,
           "description_token_count": 13,
-          "selected_before_real_llm_run": true,
-          "result_blind_selection": true,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
           "future_task_blind": true,
-          "hidden_test_free": true
+          "hidden_test_free": true,
+          "public_description_hash": "b16e72065a1068db3447af4ff528afe424d708b3804bd679de672a22ac395995",
+          "public_example_count": 0,
+          "public_signature": "find_kth(arr1, arr2, k)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:597"
+        },
+        {
+          "algorithm_family": "array_search_order_statistic",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 19,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "caa460cde0ac6e4f38dcb8c7c6549f6990cbce7eab6bd56e8bcacf86cf5f9477",
+          "public_example_count": 0,
+          "public_signature": "find_first_occurrence(A, x)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:733"
         }
       ]
     }
   ],
-  "selected_task_plan_hash": "7ecb51bdfbca722c092f5dd322358266a8b5e1dd1849511990d926616cf14516"
+  "result_blind_selection": true,
+  "schema_version": "m11.2",
+  "selected_before_llm_run": true,
+  "selected_task_plan_hash": "94b69f76479138b15dd535b971b798ac8ec807b9258d2dc7bf80ca5ecf66887d"
 }

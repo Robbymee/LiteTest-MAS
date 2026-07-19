@@ -17,6 +17,12 @@ class MessageType(IntEnum):
     STATE = 6
     MEMORY = 7
     ERROR = 8
+    HELLO_ACK = 9
+    REGISTRATION_ACK = 10
+    RETRY = 11
+    RECONNECT = 12
+    SHUTDOWN = 13
+    SHUTDOWN_ACK = 14
 
 
 MAGIC = b"M11F"

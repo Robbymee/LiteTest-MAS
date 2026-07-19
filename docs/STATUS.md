@@ -483,3 +483,12 @@ Sandbox 当前能力级别为 `process_timeout_only`。`scripts/audit_m11_sandbo
 Stage 2 Windows offline gate 目录为 `runs/m11/stage2_windows_offline_gate_20260720/`，包含 process、TCP socket、sandbox、memory policy 和 codec gate。process/TCP/sandbox/memory gate 在 Windows 侧通过；codec gate 按预注册规则保持 invalid，因为当前环境未安装 `cbor2` 或 `msgpack`，且 openEuler 同版本依赖未验证。openEuler offline gate 未执行，目录 `runs/m11/stage2_openeuler_offline_gate_20260720/` 仅写入 blocker：当前 Windows workspace turn 没有 openEuler runner 访问通道。
 
 因此本阶段不得创建 M11 freeze，不得运行 real canary。当前可声明的真实进展限于 Windows 本地真实 socket byte accounting、进程级 worker mock gate、公开任务绑定和 policy 文件；不能声明跨平台 golden vector 一致、openEuler sandbox 强隔离、真实模型多 Agent 证据、T1/T4 canary 结果或进入十任务实验条件已满足。
+## M11 Stage 2.5 TCP/Codec/Task-Control pre-freeze candidate（2026-07-20）
+
+已在 `experiment/m11-authentic-mas-transport-codeact` 上完成 Windows Stage 2.5 离线基础设施候选：完整 Planner→Retriever→Solver→Executor→Critic→Solver→Executor→Summarizer Mock 链通过真实 AF_INET loopback TCP frame 路由，5 个 LLM-backed 逻辑角色分别运行在独立 Worker PID 中，Provider Mock 调用发生在 Worker 进程，Broker `provider_request_count=0`。Windows gate 输出目录为 `runs/m11/stage2_5_windows_end_to_end_gate_20260720/`，结果 `valid=true`、`tcp_message_count=42`、`sender_receiver_byte_match_rate=1.0`、`state_memory_prefilter_use_count=1`、`state_fallback_use_count=1`、`error_state_rejection_count=7`、Memory generated/accepted/rejected/applied 为 `2/1/1/1`，future-task leakage 和 private leakage 均为 0。
+
+Codec 候选固定为 Canonical CBOR `cbor2==5.6.5`，Windows golden vectors 已生成，但 openEuler CPython 3.11 x86_64 依赖安装和 golden vector parity 尚未验证，因此 `codec_frozen=false`、`cross_platform_match=false`。已生成 openEuler 离线门控包 `release/private/m11_openeuler_gate_bundle_20260720.tar.gz`，但当前 Windows 环境未执行 openEuler gate。
+
+任务重审只使用公开 candidate manifest 字段，不使用 M10/M11 成功率、candidate output、official/private tests 或 reference solution。Family B 已收窄为数组搜索/顺序统计，Negative Control 已改为标量数值/几何任务；`within_family_mean_relation=0.6052`、`within_family_min_relation=0.58`、`negative_control_max_relation=0.22`。
+
+Freeze readiness 输出为 `runs/m11/m11_freeze_readiness_20260720.json`，当前 `freeze_ready=false`，阻塞项为 `codec_cross_platform_unverified`、`openeuler_offline_gate_missing`、`openeuler_sandbox_unverified`、`unix_socket_unverified`。本阶段未创建 M11 Freeze、未运行真实模型 Canary、未运行十任务实验、未 push、未 merge main、未创建 tag，且未修改 M9/M9.1/M10 冻结内容或 M10 正式 records。

@@ -185,3 +185,8 @@ Markdown 合规不等于最终赛事交付完成。严格审计在真实承诺�
 102. M11 Codec 决策保持阻塞状态：首选 Canonical CBOR，fallback 为 ordered MessagePack；当前 Windows 环境 `cbor2` 和 `msgpack` 均不可用，openEuler 依赖一致性未验证。按预注册规则，不允许用 UTF-8 JSON 冒充冻结二进制协议，不允许创建 M11 freeze，不允许运行 real canary。
 
 103. M11 真实 task_id 绑定已基于 MBPP-Sanitized 公开字段完成，禁止使用 official/private tests、reference solution、M10 成败或候选输出进行任务选择。当前 task manifest、negative control、Memory policy 和 sandbox policy 均是 freeze 前候选文件；只有 codec、openEuler offline gate、真实 socket gate 和全部审计通过后，才能创建 `experiment: freeze authentic M11 real canary`。
+104. M11 Stage 2.5 的端到端真实性门控必须以真实 TCP Frame 连接 Worker 链，而不是复用 multiprocessing Pipe 作为角色间消息通道。Broker 可以使用控制通道启动和关闭 Worker，但 Planner、Retriever、Solver、Critic、Summarizer 的跨角色输入输出必须经由 AF_INET loopback socket 发送、接收、校验和解析；Broker 不得调用 provider。
+
+105. M11 Codec 当前选择 Canonical CBOR，固定候选依赖为 `cbor2==5.6.5`，Windows 仅能证明本地 candidate gate 和 golden vectors。openEuler 安装与 golden vector parity 未验证前，`codec_frozen=false` 且不得创建 M11 Freeze；不得用 UTF-8 JSON 冒充冻结二进制协议。
+
+106. M11 任务重审不使用模型结果、M10 成败、candidate output、official/private tests 或 reference solution。Family B 收窄为数组搜索、选择与顺序统计；Negative Control 排除列表和字符串核心任务，改为标量数值/几何任务。该 task plan 仍是 freeze 前候选，必须等待 openEuler offline gate 和 codec parity 后才能 freeze。

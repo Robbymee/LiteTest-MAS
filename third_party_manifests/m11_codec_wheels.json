@@ -1,0 +1,16 @@
+{
+  "download_returncode": 0,
+  "notes": "Bundle is prepared locally. openEuler must install and verify independently.",
+  "openeuler_verified": false,
+  "package": "cbor2",
+  "schema_version": "m11.codec_wheels.1",
+  "selected_codec": "canonical_cbor",
+  "version": "5.6.5",
+  "wheels": [
+    {
+      "bytes": 66319,
+      "filename": "cbor2-5.6.5-cp311-cp311-win_amd64.whl",
+      "sha256": "6e14a1bf6269d25e02ef1d4008e0ce8880aa271d7c6b4c329dba48645764f60e"
+    }
+  ]
+}

@@ -96,6 +96,11 @@ class TcpSocketTransport:
             receiver_pid=self.peer_pid,
             send_call_count=calls,
             actual_bytes_written=total,
+            data_frame_bytes_written=total if message.message_type in {"ACTION", "STATE", "MEMORY", "ERROR"} else 0,
+            hello_frame_bytes_written=total if message.message_type in {"HELLO", "HELLO_ACK"} else 0,
+            registration_frame_bytes_written=total if message.message_type in {"CAPABILITY_REGISTRATION", "REGISTRATION_ACK"} else 0,
+            shutdown_frame_bytes_written=total if message.message_type in {"SHUTDOWN", "SHUTDOWN_ACK"} else 0,
+            total_application_bytes_written=total,
             send_started_at=started,
             send_finished_at=finished,
         )

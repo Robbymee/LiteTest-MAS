@@ -1,0 +1,36 @@
+from llm.models import LLMResponse, LLMUsage
+from runtime.end_to_end_process_runtime import EndToEndTcpProcessRuntime
+
+
+class WorkerMockBackend:
+    model = "mock-worker"
+
+    def generate(self, request):
+        role = request.metadata["m11_role"]
+        transport_message_id = request.metadata["transport_message_id"]
+        text = f"{role} output from {transport_message_id}"
+        return LLMResponse(text, self.model, "mock", request.request_id, "stop", LLMUsage(1, 1, 2, True, "mock"), 0.0, False, None)
+
+
+def make_worker_mock_backend():
+    return WorkerMockBackend()
+
+
+def test_end_to_end_tcp_agent_chain_uses_worker_processes_and_tcp():
+    runtime = EndToEndTcpProcessRuntime(make_worker_mock_backend)
+    result = runtime.run_mock_repair_chain()
+    assert result["unique_agent_process_count"] == 5
+    assert result["broker_provider_request_count"] == 0
+    assert result["per_role_request_count"]["Planner"] == 1
+    assert result["per_role_request_count"]["Retriever"] == 1
+    assert result["per_role_request_count"]["Solver"] == 2
+    assert result["per_role_request_count"]["Critic"] == 1
+    assert result["per_role_request_count"]["Summarizer"] == 1
+    assert result["candidate_hash_changed"]
+    assert result["state_memory_prefilter_use_count"] > 0
+    assert result["state_fallback_use_count"] > 0
+    assert result["memory"]["generated"] >= 1
+    assert result["memory"]["accepted"] == 1
+    assert result["memory"]["rejected"] == 1
+    assert all(receipt["total_application_bytes_written"] == receipt["actual_bytes_written"] for receipt in result["transport_receipts"])
+
