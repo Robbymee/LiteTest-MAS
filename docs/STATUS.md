@@ -1,5 +1,17 @@
 # Status
 
+## M10 MBPP 三 seed 预正式实验完成（2026-07-19）
+
+已在本地 checkpoint freeze `72bb166e901b129875384413df0e43c53c6daafc` 上完成 M10 MBPP 三 seed 预正式实验。source tree hash 为 `2a60185129613572c6f6cc541697844a666b64e6`，分支为 `experiment/m10-compact-protocol-v3`。本阶段未运行 HumanEval+，未运行 240 条正式实验，未 push，未合并 main，未修改 M9/M9.1 冻结数据、Spec、报告、Dashboard 或标签。
+
+结果目录为 `runs/m10/mbpp_preformal_3seed_20260719_v2/`，图表目录为 `reports/m10/mbpp-preformal-3seed-figures-20260719-v2/`。首次 `runs/m10/mbpp_preformal_3seed_20260719/` 因 `duplicate_registration_bytes` 口径错误作废，仅作为诊断保留；修正后重新冻结并从头运行 `_v2`。最终审计 `valid=true`，record count `120`，semantic hash match rate `1.0`，prompt semantic coverage rate `1.0`，infrastructure failure `0`，unknown reference count `0`，public leakage count `0`。
+
+每个 seed 的结果相同：C1 wire `12762`、Provider Prompt Token `1444`、task success `8/10`、official tests `25/31`；C3 wire `4303`、wire saving `66.28%`、Provider Prompt Token `1444`、task success `8/10`、official tests `25/31`；C4 wire `4263`、wire saving `66.60%`、Provider Prompt Token `1444`、task success `8/10`、official tests `25/31`。pooled 结果为 C1 `38286` wire、C3 `12909` wire、C4 `12789` wire；C3/C4 pooled wire saving 分别为 `66.28%` 和 `66.60%`。C3/C4 break-even round 均为 `1`，duplicate registration bytes 为 `0`。
+
+质量配对中 C2_vs_C1、C3_vs_C1、C4_vs_C1、C4_vs_C3 的 observed success delta 均为 `0.0`，paired success agreement rate 均为 `1.0`，paired bootstrap 95% CI 与 task_id cluster bootstrap 95% CI 均为 `[0.0, 0.0]`，`quality_noninferior_status=true`。C1/C3/C4 成功任务集合完全一致；共同失败任务为 `mbpp_sanitized:434` 和 `mbpp_sanitized:794`，按模型质量失败保留。
+
+本轮满足进入 240 条正式实验的 M10 预正式工程、通信、质量和 Prompt 条件，但结论仍限于 MBPP 三 seed，不包含 HumanEval+；不得声明完整 M10 正式结论。下一步只能在用户明确授权后，以当前或新冻结版本启动 240 条正式实验。
+
 ## M10 C4 Safe Compiler 质量修复（2026-07-19）
 
 已定位 C4 相比 C1/C3 少成功 1 个任务的问题。修复前 `runs/m10/real_sequence_seed42_registry_dedup_20260718_v2/` 中唯一 C4 独有失败任务为 `mbpp_sanitized:794`：C1/C3 均为 task success true、official tests `3/3`，C4 为 task success false、official tests `0/3`。新增 Prompt 语义覆盖审计后确认 function name、signature 和完整公开 description 均保留，`prompt_semantic_coverage_rate=1.0`，失败不是任务字段被 compiler 删除，而是 C4 Sparse Routing 在后续轮次停止注入仍有效的公开 Memory。

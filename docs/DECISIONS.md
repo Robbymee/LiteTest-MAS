@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-07-19 M10 MBPP 三 seed 预正式实验
+
+90. M10 MBPP 三 seed 预正式实验必须在本地 checkpoint freeze 上运行。首次 freeze `177853f55291a1e316b921d56f0e9d1fa3f279d2` 的 120 条运行发现 `duplicate_registration_bytes` 口径将“被 dedup 避免发送的字节”误标为“实际重复发送的 wire bytes”，因此该运行目录 `runs/m10/mbpp_preformal_3seed_20260719/` 作废，仅保留诊断。修正后创建新 freeze `72bb166e901b129875384413df0e43c53c6daafc`，source tree hash `2a60185129613572c6f6cc541697844a666b64e6`，并从头重跑三 seed，最终有效目录为 `runs/m10/mbpp_preformal_3seed_20260719_v2/`。
+
+91. M10 预正式结果显示 C3 是通信层主方案：MBPP seeds 42/43/44 上 C3 wire saving 均为 `66.28%`，pooled saving 为 `66.28%`，break-even round 为 `1`，Provider Prompt Token 与 C1 相同。C4 是 Safe Compiler、Memory routing 和 sparse routing 的端到端消融：pooled wire saving 为 `66.60%`，质量与 C1/C3 相同，但 Provider Prompt Token 不低于 C1，因此不得声称 C4 在本轮预正式实验中实现 Prompt Token 节省。
+
+92. MBPP 三 seed 预正式质量比较按 C2_vs_C1、C3_vs_C1、C4_vs_C1、C4_vs_C3 分别输出。四项 observed success delta 均为 `0.0`，paired bootstrap 与 task_id cluster bootstrap 95% CI 均为 `[0.0, 0.0]`，状态为 `true`。该判断只适用于 MBPP 三 seed 预正式范围；未运行 HumanEval+ 前不得声明完整 M10 正式结论。满足预正式进入 240 条正式实验的工程条件不等于正式实验已经完成。
+
 ## 2026-07-19 M10 C4 Safe Compiler 质量边界
 
 88. M10 C4 的 Prompt 压缩不得删除或概括 task-specific semantics：function name、完整 signature、完整公开 description、公开约束和返回 code only 指令必须保留。新增 `prompt_semantic_coverage` 审计作为真实后端记录的必备字段；任一 required task field 缺失、coverage < 1.0、description hash 不一致、Memory 冲突、控制字段泄漏或 Prompt 结构异常时，必须 fallback 到 Safe Compact Prompt。Memory 只能附加在完整任务语义之后；冲突或超预算时删除 Memory，不裁剪任务。
