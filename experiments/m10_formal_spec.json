@@ -1,0 +1,59 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "m10_cross_dataset_formal",
+  "result_scope": "m10_cross_dataset_formal",
+  "datasets": [
+    "mbpp",
+    "humaneval"
+  ],
+  "groups": [
+    "C1",
+    "C2",
+    "C3",
+    "C4"
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "tasks_per_dataset_per_seed_per_group": 10,
+  "rounds_per_sequence": 10,
+  "expected_record_count": 240,
+  "total_records": 240,
+  "model": "local-llama31-8b-instruct",
+  "tokenizer": {
+    "name": "llama_3_1_8b_local",
+    "required_family": "Llama-3.1-8B",
+    "local_path_env": "M10_TOKENIZER_PATH",
+    "allow_download": false,
+    "metadata_hash": "__FILL_AT_RUNTIME__"
+  },
+  "generation_parameters": {
+    "temperature": 0,
+    "max_tokens": 256,
+    "concurrency": 1
+  },
+  "bootstrap": {
+    "resamples": 2000,
+    "confidence": 0.95,
+    "seed": 20260719,
+    "noninferiority_margin": -0.05
+  },
+  "formal_gates": {
+    "semantic_hash_required": true,
+    "prompt_semantic_coverage_required": 1.0,
+    "unknown_reference_limit": 0,
+    "infrastructure_failure_limit": 0,
+    "public_leakage_limit": 0
+  },
+  "freeze_git_sha": "__FILL_AT_RUNTIME__",
+  "implementation_git_sha": "__FILL_AT_RUNTIME__",
+  "task_plan_hash": "__FILL_AT_RUNTIME__",
+  "dataset_selection_hash": "__FILL_AT_RUNTIME__",
+  "protected_revisions": {
+    "m9": "cc7aac0417afb6acab47baaf7449459692fa9444",
+    "m9_1": "c79fd4826627bf61faf5d90540a014d243a59edd",
+    "release_tag": "v1.0.0-experiment"
+  }
+}

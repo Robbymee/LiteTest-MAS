@@ -291,6 +291,23 @@ def aggregate(records: list[dict[str, Any]], spec: dict[str, Any]) -> dict[str, 
                 "official_test_pass_count": sum(int(row["official_test_pass_count"]) for row in rows if isinstance(row.get("official_test_pass_count"), int)),
                 "official_test_count": sum(int(row["official_test_count"]) for row in rows if isinstance(row.get("official_test_count"), int)),
             }
+    per_dataset_summary: dict[str, Any] = {}
+    for dataset in sorted({str(row["dataset"]) for row in records}):
+        per_dataset_summary[dataset] = {}
+        c1_wire = sum(int(row["binary_wire_bytes"]) for row in records if row["dataset"] == dataset and row["experiment_group"] == "C1")
+        for group in GROUPS:
+            rows = [row for row in records if row["dataset"] == dataset and row["experiment_group"] == group]
+            wire = sum(int(row["binary_wire_bytes"]) for row in rows)
+            per_dataset_summary[dataset][group] = {
+                "record_count": len(rows),
+                "wire_bytes": wire,
+                "wire_saving_vs_C1": 1 - wire / c1_wire if group != "C1" and c1_wire else UNAVAILABLE,
+                "provider_prompt_tokens": sum(int(row["provider_prompt_tokens"]) for row in rows if isinstance(row.get("provider_prompt_tokens"), int)),
+                "provider_completion_tokens": sum(int(row["provider_completion_tokens"]) for row in rows if isinstance(row.get("provider_completion_tokens"), int)),
+                "task_success": sum(row.get("task_success") is True for row in rows),
+                "official_test_pass_count": sum(int(row["official_test_pass_count"]) for row in rows if isinstance(row.get("official_test_pass_count"), int)),
+                "official_test_count": sum(int(row["official_test_count"]) for row in rows if isinstance(row.get("official_test_count"), int)),
+            }
     savings_ci = []
     for treatment in GROUPS[1:]:
         deltas = []
@@ -321,6 +338,7 @@ def aggregate(records: list[dict[str, Any]], spec: dict[str, Any]) -> dict[str, 
         "registration_diagnostics": registration_diagnostics(records),
         "quality_noninferiority_by_comparison": quality_comparisons(records, spec),
         "per_seed_summary": per_seed_summary,
+        "per_dataset_summary": per_dataset_summary,
         "wire_savings_ci": savings_ci,
         "communication_breakdown": communication_breakdown,
         "noninferiority_margin": spec["bootstrap"]["noninferiority_margin"],
@@ -348,6 +366,7 @@ def main() -> int:
     (output.parent / "paired_quality.json").write_text(json.dumps(result["quality_noninferiority_by_comparison"], ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (output.parent / "communication_breakdown.json").write_text(json.dumps(result["communication_breakdown"], ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (output.parent / "per_seed_summary.json").write_text(json.dumps(result["per_seed_summary"], ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (output.parent / "per_dataset_summary.json").write_text(json.dumps(result["per_dataset_summary"], ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({"record_count": result["record_count"], "semantic_hash_match_rate": result["semantic_hash_match_rate"]}, sort_keys=True))
     return 0
 

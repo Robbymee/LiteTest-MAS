@@ -136,7 +136,7 @@ def _git(*args: str) -> str:
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def task_plan_hash(tasks: list[PublicTask], *, seeds: list[int], groups: tuple[str, ...] = GROUPS) -> str:
+def task_plan_hash_by_dataset(datasets: dict[str, list[PublicTask]], *, seeds: list[int], groups: tuple[str, ...] = GROUPS) -> str:
     plan = [
         {
             "dataset": task.dataset,
@@ -146,11 +146,16 @@ def task_plan_hash(tasks: list[PublicTask], *, seeds: list[int], groups: tuple[s
             "signature": task.signature,
             "round_index": index + 1,
         }
+        for _dataset, tasks in sorted(datasets.items())
         for index, task in enumerate(tasks)
         for _group in [None]
     ]
-    value = {"seeds": seeds, "groups": list(groups), "tasks": plan}
+    value = {"seeds": seeds, "groups": list(groups), "datasets": sorted(datasets), "tasks": plan}
     return _sha256_bytes(canonical(value).encode("utf-8"))
+
+
+def task_plan_hash(tasks: list[PublicTask], *, seeds: list[int], groups: tuple[str, ...] = GROUPS) -> str:
+    return task_plan_hash_by_dataset({tasks[0].dataset: tasks}, seeds=seeds, groups=groups)
 
 
 def tokenizer_metadata_hash(tokenizer: LlamaTokenCounter) -> str:
@@ -457,23 +462,40 @@ def _private_leakage_count(row: dict[str, Any]) -> int:
     return sum(1 for key in forbidden if key in row or key in text)
 
 
-def preformal_preflight(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, dry_run: bool) -> dict[str, Any]:
+def _normal_dataset(name: str) -> str:
+    value = name.lower()
+    if value in {"humanevalplus", "humaneval+", "humaneval_plus", "humaneval"}:
+        return "humaneval"
+    if value == "mbpp":
+        return "mbpp"
+    raise ValueError("unsupported dataset")
+
+
+def _spec_datasets(spec: dict[str, Any], *, formal: bool) -> list[str]:
+    names = spec.get("datasets") or [spec.get("dataset", "mbpp")]
+    result = [_normal_dataset(str(name)) for name in names]
+    return result
+
+
+def preformal_preflight(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, dry_run: bool, formal: bool = False) -> dict[str, Any]:
     tokenizer = LlamaTokenCounter()
     sequences = load_sequences(root)
-    tasks = sequences["mbpp"]
+    dataset_names = _spec_datasets(spec, formal=formal)
+    selected = {name: sequences[name] for name in dataset_names}
     errors: list[str] = []
-    if spec.get("dataset") != "mbpp" and spec.get("datasets") != ["mbpp"]:
+    if not formal and dataset_names != ["mbpp"]:
         errors.append("dataset_not_mbpp")
     if tuple(spec.get("groups", GROUPS)) != GROUPS:
         errors.append("groups_not_c1_c4")
     seeds = [int(seed) for seed in spec.get("seeds", [])]
     if seeds != [42, 43, 44]:
         errors.append("seeds_not_42_43_44")
-    if len(tasks) != 10:
-        errors.append("mbpp_task_count_not_10")
-    planned = len(GROUPS) * len(seeds) * len(tasks)
-    if planned != int(spec.get("expected_record_count", 120)):
-        errors.append("planned_count_not_120")
+    if any(len(tasks) != 10 for tasks in selected.values()):
+        errors.append("dataset_task_count_not_10")
+    planned = len(GROUPS) * len(seeds) * sum(len(tasks) for tasks in selected.values())
+    expected = 240 if formal else 120
+    if planned != int(spec.get("expected_record_count", spec.get("total_records", expected))):
+        errors.append("planned_count_mismatch")
     if output_dir.exists() and any(output_dir.iterdir()) and not dry_run:
         errors.append("output_dir_not_empty")
     if backend_name == "openai_compatible" and tokenizer.source == UNAVAILABLE:
@@ -489,9 +511,10 @@ def preformal_preflight(root: Path, spec: dict[str, Any], output_dir: Path, *, b
     try:
         from generation.candidate_parser import parse_candidate  # noqa: F401
         from sandbox.private_eval import evaluate_private  # noqa: F401
-        private_tasks = _private_task_lookup(root, "mbpp")
-        if tasks[0].task_id not in private_tasks:
-            errors.append("private_evaluator_task_missing")
+        for dataset, tasks in selected.items():
+            private_tasks = _private_task_lookup(root, dataset)
+            if tasks[0].task_id not in private_tasks:
+                errors.append("private_evaluator_task_missing")
     except Exception:
         errors.append("parser_or_evaluator_unavailable")
     current_sha = _git("rev-parse", "HEAD")
@@ -504,9 +527,10 @@ def preformal_preflight(root: Path, spec: dict[str, Any], output_dir: Path, *, b
         "planned_records": planned,
         "seeds": seeds,
         "groups": list(GROUPS),
-        "rounds_per_group": len(tasks),
+        "datasets": dataset_names,
+        "rounds_per_group": 10,
         "current_git_sha": current_sha,
-        "task_plan_hash": task_plan_hash(tasks, seeds=seeds),
+        "task_plan_hash": task_plan_hash_by_dataset(selected, seeds=seeds),
         "tokenizer_metadata_hash": tokenizer_metadata_hash(tokenizer),
         "tokenizer_source": tokenizer.source,
     }
@@ -515,14 +539,15 @@ def preformal_preflight(root: Path, spec: dict[str, Any], output_dir: Path, *, b
     return result
 
 
-def run_preformal(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, dry_run: bool) -> dict[str, Any]:
-    preflight = preformal_preflight(root, spec, output_dir, backend_name=backend_name, dry_run=dry_run)
+def run_preformal(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, dry_run: bool, formal: bool = False) -> dict[str, Any]:
+    preflight = preformal_preflight(root, spec, output_dir, backend_name=backend_name, dry_run=dry_run, formal=formal)
     if dry_run:
         print(json.dumps({"dry_run": True, **preflight}, ensure_ascii=False, sort_keys=True))
         return {"dry_run": True, **preflight}
     output_dir.mkdir(parents=True, exist_ok=False)
     tokenizer = LlamaTokenCounter()
-    tasks = load_sequences(root)["mbpp"]
+    sequences = load_sequences(root)
+    selected = {name: sequences[name] for name in preflight["datasets"]}
     seeds = [int(seed) for seed in spec["seeds"]]
     runtime_spec = dict(spec)
     runtime_spec["freeze_git_sha"] = preflight["current_git_sha"]
@@ -533,43 +558,45 @@ def run_preformal(root: Path, spec: dict[str, Any], output_dir: Path, *, backend
     checkpoint_path = output_dir / "checkpoint.json"
     existing_keys: set[tuple[str, int, str, str]] = set()
     records: list[dict[str, Any]] = []
-    for seed in seeds:
-        for group in GROUPS:
-            for row in run_sequence(
-                tasks,
-                root=root,
-                group=group,
-                seed=seed,
-                experiment_id=spec["experiment_id"],
-                backend_name=backend_name,
-                max_tokens=spec["generation_parameters"]["max_tokens"],
-                token_counter=tokenizer,
-            ):
-                key = (row["dataset"], int(row["seed"]), row["experiment_group"], row["task_id"])
-                if key in existing_keys:
-                    raise RuntimeError("duplicate task key")
-                existing_keys.add(key)
-                row["freeze_git_sha"] = preflight["current_git_sha"]
-                row["implementation_git_sha"] = preflight["current_git_sha"]
-                row["task_plan_hash"] = preflight["task_plan_hash"]
-                row["result_scope"] = spec["result_scope"]
-                row["public_leakage_count"] = _private_leakage_count(row)
-                records.append(row)
-                with records_path.open("a", encoding="utf-8") as handle:
-                    handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
-                _write_json(checkpoint_path, {"completed_records": len(records), "last_key": list(key), "freeze_git_sha": preflight["current_git_sha"]})
-                if (
-                    row["semantic_hash_match"] is not True
-                    or row["prompt_semantic_coverage_rate"] != 1.0
-                    or row["required_task_fields_preserved"] is not True
-                    or row["unknown_reference_count"] != 0
-                    or row["public_leakage_count"] != 0
-                    or row["infrastructure_failure"]
-                    or row["provider_prompt_tokens"] == UNAVAILABLE
+    for _dataset, tasks in selected.items():
+        for seed in seeds:
+            for group in GROUPS:
+                for row in run_sequence(
+                    tasks,
+                    root=root,
+                    group=group,
+                    seed=seed,
+                    experiment_id=spec["experiment_id"],
+                    backend_name=backend_name,
+                    max_tokens=spec["generation_parameters"]["max_tokens"],
+                    token_counter=tokenizer,
                 ):
-                    raise RuntimeError("M10 preformal stop condition triggered")
+                    key = (row["dataset"], int(row["seed"]), row["experiment_group"], row["task_id"])
+                    if key in existing_keys:
+                        raise RuntimeError("duplicate task key")
+                    existing_keys.add(key)
+                    row["freeze_git_sha"] = preflight["current_git_sha"]
+                    row["implementation_git_sha"] = preflight["current_git_sha"]
+                    row["task_plan_hash"] = preflight["task_plan_hash"]
+                    row["result_scope"] = spec["result_scope"]
+                    row["public_leakage_count"] = _private_leakage_count(row)
+                    records.append(row)
+                    with records_path.open("a", encoding="utf-8") as handle:
+                        handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+                    _write_json(checkpoint_path, {"completed_records": len(records), "last_key": list(key), "freeze_git_sha": preflight["current_git_sha"]})
+                    if (
+                        row["semantic_hash_match"] is not True
+                        or row["prompt_semantic_coverage_rate"] != 1.0
+                        or row["required_task_fields_preserved"] is not True
+                        or row["unknown_reference_count"] != 0
+                        or row["public_leakage_count"] != 0
+                        or row["infrastructure_failure"]
+                        or row["provider_prompt_tokens"] == UNAVAILABLE
+                    ):
+                        raise RuntimeError("M10 preformal stop condition triggered")
     task_plan = [
         {"seed": seed, "group": group, "round_index": index + 1, "dataset": task.dataset, "task_id": task.task_id, "group_id": task.group_id}
+        for _dataset, tasks in selected.items()
         for seed in seeds
         for group in GROUPS
         for index, task in enumerate(tasks)
@@ -591,11 +618,11 @@ def run_preformal(root: Path, spec: dict[str, Any], output_dir: Path, *, backend
     _write_json(output_dir / "environment.json", _environment(os.getenv("LLM_MODEL", ""), tokenizer))
     _write_json(output_dir / "task_plan.json", {"task_plan_hash": preflight["task_plan_hash"], "records": task_plan})
     _write_json(output_dir / "per_seed_summary.json", per_seed)
-    _write_json(output_dir / "completion_manifest.json", {"completed_records": len(records), "expected_records": 120, "freeze_git_sha": preflight["current_git_sha"], "task_plan_hash": preflight["task_plan_hash"]})
+    _write_json(output_dir / "completion_manifest.json", {"completed_records": len(records), "expected_records": preflight["planned_records"], "freeze_git_sha": preflight["current_git_sha"], "task_plan_hash": preflight["task_plan_hash"]})
     return {"record_count": len(records), "semantic_hash_match_rate": sum(row["semantic_hash_match"] for row in records) / len(records), "infrastructure_failure_count": sum(row["infrastructure_failure"] for row in records), "tokenizer_source": tokenizer.source}
 
 
-def run_canary(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, round_limit: int) -> dict[str, Any]:
+def run_canary(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, round_limit: int, dataset: str = "mbpp", seed: int = 42) -> dict[str, Any]:
     """Run a bounded M10 canary; full real-model execution requires explicit CLI flags."""
     if output_dir.exists():
         raise ValueError("M10 output directory already exists")
@@ -606,7 +633,7 @@ def run_canary(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_na
     for group in GROUPS:
         records.extend(
             run_sequence(
-                sequences["mbpp"][:round_limit], root=root, group=group, seed=42,
+                sequences[_normal_dataset(dataset)][:round_limit], root=root, group=group, seed=seed,
                 experiment_id=spec["experiment_id"], backend_name=backend_name,
                 max_tokens=spec["generation_parameters"]["max_tokens"], token_counter=tokenizer,
             )
@@ -631,16 +658,19 @@ def main() -> int:
     parser.add_argument("--backend", choices=("mock", "openai_compatible"), default="mock")
     parser.add_argument("--round-limit", type=int, default=2)
     parser.add_argument("--preformal", action="store_true")
+    parser.add_argument("--formal", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--dataset", default="mbpp")
+    parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     if not args.preformal and not 1 <= args.round_limit <= 10:
         parser.error("--round-limit must be between 1 and 10")
     root = ROOT
     spec = json.loads((root / args.spec).read_text(encoding="utf-8"))
-    if args.preformal:
-        print(json.dumps(run_preformal(root, spec, Path(args.output_dir), backend_name=args.backend, dry_run=args.dry_run), ensure_ascii=False, sort_keys=True))
+    if args.preformal or args.formal:
+        print(json.dumps(run_preformal(root, spec, Path(args.output_dir), backend_name=args.backend, dry_run=args.dry_run, formal=args.formal), ensure_ascii=False, sort_keys=True))
     else:
-        print(json.dumps(run_canary(root, spec, Path(args.output_dir), backend_name=args.backend, round_limit=args.round_limit), sort_keys=True))
+        print(json.dumps(run_canary(root, spec, Path(args.output_dir), backend_name=args.backend, round_limit=args.round_limit, dataset=args.dataset, seed=args.seed), sort_keys=True))
     return 0
 
 
