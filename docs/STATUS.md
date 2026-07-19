@@ -419,3 +419,25 @@ P9.18 的公开聚合器仅读取已通过 Strict Verifier 的 `public/tasks` fi
 Windows 专项回归 `python -m pytest tests/test_m9_1_aggregation.py tests/test_m9_1_verifier.py tests/test_m9_1_runner.py -q` 为 `9 passed`，并新增了从仓库根目录直接启动聚合脚本帮助入口的测试。下一步是在 openEuler 主工作树同步此提交后，对冻结目录的 240 条公开 final records 执行一次只读聚合。
 
 P9.18 首次公开聚合审计发现：正式记录中的 Memory 计数是 sequence 累计值，旧聚合器直接按任务求平均会失真；dataset、task-group 和 seed 汇总也必须保留 `experiment_group` 维度，不能混合 S1-S4。修正后的聚合器按 `plan_index` 将累计 Memory 计数还原为逐任务增量，并从计数总和重算可定义比率。Runner 在建立 Protocol 指标差分基线前已生成握手，因此正式记录中的握手零值不能解释为没有握手，聚合统一标记为 `unavailable`。该修正只处理公开记录，不修改 freeze、Spec 或正式结果。
+## M10 跨数据集 240 条正式实验完成（2026-07-19）
+
+M10 正式实验已在分支 `experiment/m10-compact-protocol-v3` 的 freeze commit `87258a0841bce3eb10e0feea71412ac37d91710d` 上完成。正式 Spec 为 `experiments/m10_formal_spec.json`，任务计划 hash 为 `1c57f3226e925712174fb3b22223cb9d963bfdc9011e2b4b7226cf1437f97060`，tokenizer metadata hash 为 `6edb30b3dc846025c1e9f192936f3ee1290273d2a793135f7af798d0ed9e364b`。运行前 `python -m pytest tests -q` 为 `133 passed`。
+
+HumanEval+ 门控 H1/H2 均通过。H1 为 8 条 bounded canary，H2 为 40 条完整 seed 42 sequence；两者均为 `audit valid=true`、semantic hash `1.0`、prompt coverage `1.0`、infrastructure failure `0`、unknown reference `0`、public leakage `0`。H2 中 C1/C2/C3/C4 task success 均为 `6/10`。
+
+正式目录为 `runs/m10/formal_cross_dataset_240_20260719/`，图表目录为 `reports/m10/formal-cross-dataset-figures-20260719/`。正式审计为 `valid=true`，`240/240` records，semantic hash match rate `1.0`，prompt semantic coverage rate `1.0`，infrastructure failure `0`，unknown reference `0`，public leakage `0`，duplicate registration bytes `0`。pooled 指标为 C1 `105282` wire bytes、C2 `84264`、C3 `35388`、C4 `35148`；C2/C3/C4 相对 C1 wire saving 分别为 `19.96%`、`66.39%`、`66.62%`。pooled Provider Prompt Token 四组均为 `11250`，Completion Token 均为 `2241`，task success 均为 `42/60`，official tests 均为 `93/123`。
+
+确定性审计显示 seeds 42/43/44 在 temperature=0 下完全一致：seed output agreement rate `1.0`，deterministic repeat detected `true`，effective unique task count `20`，effective cluster count `80`，technical replicate count `160`。因此三 seed 主要证明复现性和基础设施稳定性，不作为 3 倍独立质量样本；正式统计解释以 task_id cluster 为主要单位。
+
+M10 当前满足本地正式实验的工程与通信条件；质量配对在本次记录中 observed delta 均为 `0.0`，四项比较状态均为 `true`，但结论必须带有 deterministic technical replicate 限制。尚未完成 openEuler 复现，因此不能把 Windows 本地结果声明为最终跨平台正式结论。未修改 M9/M9.1 冻结数据、Spec、报告、Dashboard 或标签；未 push，未合并 main。
+
+唯一下一步：在 openEuler 上以相同 freeze、Spec、任务计划和 tokenizer 元数据执行复现审计，确认正式结果可跨平台复现。
+## M10 Windows 正式统计口径修正（2026-07-19）
+
+已补充 Windows 240 条正式结果的统计口径：`raw_record_count=240`，`effective_unique_task_count=20`，`quality_cluster_count=20`，`group_task_cell_count=80`，`technical_replicate_count=160`，主要质量统计单位为 `dataset_task_id`。`runs/m10/formal_cross_dataset_240_20260719/formal_statistics.json` 记录三类通信区间、分任务 saving 分布和分数据集 break-even。
+
+三 seed 的 saving 点值区间被限定为 `seed_replicate_ci`，不再解释为 task-cluster statistical uncertainty。task-cluster bootstrap CI 为：C2 `8.38%–21.64%`，C3 `61.26%–69.14%`，C4 `61.50%–69.40%`；dataset-stratified bootstrap CI 为：C2 `11.10%–18.54%`，C3 `61.37%–69.06%`，C4 `61.62%–69.31%`。Break-even 分数据集结果为：MBPP C2 第 4 轮、MBPP C3/C4 第 1 轮；HumanEval+ C2/C3/C4 均第 1 轮；pooled C2/C3/C4 均第 1 轮。
+
+质量状态仍记录为 `true`，但限定为本次固定 20 个唯一任务、temperature=0 确定性推理下所有配对差值为 0；不得解释为三 seed 独立样本或广泛统计泛化证据。新增 `scripts/analyze_m10_formal_statistics.py` 和 `scripts/compare_m10_platform_results.py` 仅用于公开后处理与跨平台比较，不改变 formal freeze 的核心实验运行代码。
+
+唯一下一步：提交 Windows 正式报告与公开图表后，在真正的 openEuler 24.03-LTS-SP3 环境上按 O1/O2/O3 门控执行跨平台复现。

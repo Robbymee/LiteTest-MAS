@@ -44,14 +44,18 @@ def audit(records: list[dict[str, Any]]) -> dict[str, Any]:
             "deterministic_repeat_detected": same,
             "unique_candidate_count_per_task": len({row.get("candidate_sha256") for row in rows}),
         })
+    quality_clusters = {(row["dataset"], row["task_id"]) for row in records}
+    group_task_cells = set(grouped)
     return {
         "raw_record_count": len(records),
         "cluster_count": len(grouped),
         "deterministic_repeat_cluster_count": deterministic,
         "seed_output_agreement_rate": deterministic / len(grouped) if grouped else 0,
         "deterministic_repeat_detected": deterministic == len(grouped) if grouped else False,
-        "effective_unique_task_count": len({(row["dataset"], row["task_id"]) for row in records}),
-        "effective_cluster_count": len(grouped),
+        "effective_unique_task_count": len(quality_clusters),
+        "quality_cluster_count": len(quality_clusters),
+        "group_task_cell_count": len(group_task_cells),
+        "effective_cluster_count": len(quality_clusters),
         "technical_replicate_count": len(records) - len(grouped),
         "effective_statistical_unit": "task_id_cluster",
         "clusters": clusters,

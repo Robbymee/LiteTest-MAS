@@ -147,3 +147,15 @@ Markdown 合规不等于最终赛事交付完成。严格审计在真实承诺�
 76. M9.1 P9.17 的唯一有效正式计量输入为 openEuler 独立 worktree 在 freeze `c79fd4826627bf61faf5d90540a014d243a59edd`、Spec SHA `3ad520c75bb66e8a4617daa64d6824183cbeaa5a1e1cb01dcd50035f145231f6` 上生成的 240 条公开 final records。该运行已通过 Strict Verifier 与公开泄漏审计，后续只能基于其公开结果聚合、统计和报告；不得据此调参、重跑或变更预注册任务、组件、模型、顺序、参数与统计方法。`87c4461` 的旧 240 条结果及其公开审计产物继续保留，但因已记录的指标覆盖错误排除在有效 M9.1 计量结论之外。
 77. M9.1 P9.18 的公开聚合器必须同时支持 `python -m scripts.aggregate_m9_1_results` 和从仓库根目录直接执行 `python scripts/aggregate_m9_1_results.py`；入口兼容处理只使用标准库并不改变聚合定义、冻结 Spec 或正式记录。聚合仍先运行 Strict Verifier，且仅允许读取 `public/tasks`，将不可恢复字段保留为 `unavailable`，不得通过模型调用、私有产物或结果反推补值。
 78. M9.1 正式公开记录中的 Memory 指标是同一 sequence 内的累计计数，后处理必须按 `experiment_group + dataset + group_id + seed` 和 `plan_index` 还原逐任务增量后再汇总；dataset、task-group 与 seed 输出必须保留 `experiment_group`。Protocol 握手计数因 Runner 差分基线时机无法从正式记录可靠恢复，必须报告为 `unavailable`，不得将记录中的零值解释为未执行握手。该后处理修正不改变正式记录，也不允许重跑模型。
+82. M10 正式实验采用 `87258a0841bce3eb10e0feea71412ac37d91710d` 作为 cross-dataset formal freeze。HumanEval+ 必须先通过 8 条 H1 canary 和 40 条 H2 单 seed sequence 后，才允许启动 MBPP + HumanEval+ 的 240 条正式实验；本次 H1/H2 均通过，因此 240 条正式运行有效。
+
+83. M10 正式统计将 seed 42/43/44 视为 temperature=0 下的确定性技术重复，而不是独立随机样本。正式报告必须同时给出 raw record count、effective unique task count、effective cluster count 和 technical replicate count；质量推断以 task_id cluster 为主要统计单位。不得把退化为点值的 bootstrap CI 解释为强统计稳定性。
+
+84. M10 方案解释固定为：C3 是通信层主方案；C4 是 Safe Compiler、Memory routing、Novelty Gate 等端到端消融；C2 是 JSON 协议对照。C4 在当前 Safe Compiler 策略下 Provider Prompt Token 未低于 C1，因此不能声明 C4 已稳定实现 Prompt Token 节省；只能声明它在本次正式记录中维持与 C3 接近的 wire saving 和相同质量。
+
+85. `runs/m10/mbpp_preformal_3seed_20260719/` 继续作为作废诊断目录，不得纳入正式聚合；有效 MBPP 预正式目录为 `_v2`。正式目录 `runs/m10/formal_cross_dataset_240_20260719/` 独立保留，不覆盖 Canary、预正式或诊断结果。公开结果不得包含 candidate code、private tests、raw response、private traceback、API 凭据或本地绝对路径。
+86. M10 Windows 正式结果的计数口径统一为：`effective_unique_task_count=20` 和 `quality_cluster_count=20` 表示跨 MBPP 与 HumanEval+ 的唯一任务质量簇；`group_task_cell_count=80` 表示 20 个任务乘以 C1-C4 四组后的协议/候选一致性单元；`technical_replicate_count=160` 表示三个 temperature=0 seeds 产生的额外确定性技术重复。后续不得把 `effective_cluster_count` 同时用于 20 和 80 而不解释。
+
+87. M10 通信 saving 的三 seed 点值区间只允许命名为 `seed_replicate_ci` 或 deterministic sequence result；task-level uncertainty 必须另行报告 `task_cluster_bootstrap_ci` 和 `dataset_stratified_bootstrap_ci`。Windows 正式结果中 C2 的 task-cluster CI 不是点值，说明 seed-replicate interval 不能代表任务层统计不确定性。Break-even 必须同时报告 MBPP、HumanEval+ 和 pooled，避免 pooled 结果掩盖 MBPP C2 第 4 轮才 break even。
+
+88. M10 质量非劣状态 `true` 的语义限定为本次固定 20 个唯一任务、固定模型、temperature=0 推理设置下的配对差值为 0。不得将其扩展为所有代码任务的统计非劣证明，不得将三个 deterministic seeds 解释为独立随机样本。openEuler 复现通过前，Windows 结果仍不能作为最终跨平台结论。
