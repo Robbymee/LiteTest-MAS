@@ -8,7 +8,7 @@ from experiments.m10_runner import GROUPS, LlamaTokenCounter, load_sequences, ru
 from protocol.binary_frame import BinaryActionFrame, frame_from_ids
 from protocol.compact_v3 import CompactProtocolV3
 from protocol.session_registry import SessionRegistry
-from runtime.prompt_compiler import compile_executor_prompt, semantic_hash
+from runtime.prompt_compiler import compile_executor_prompt, compile_safe_executor_prompt, prompt_semantic_coverage, semantic_hash
 from state.delta_vector_v3 import DeltaStateCodec
 
 
@@ -88,6 +88,28 @@ def test_prompt_compiler_excludes_control_plane_and_private_content():
         compile_executor_prompt({**public_semantic(), "task": {"task_id": "private tests"}})
 
 
+def test_safe_prompt_compiler_preserves_task_and_controls_memory():
+    semantic = public_semantic()
+    semantic["task"]["signature"] = "solve(x)"
+    semantic["task"]["description"] = "Return true when x is not negative and less than 10."
+    prompt, audit = compile_safe_executor_prompt(semantic)
+    assert "solve(x)" in prompt
+    assert semantic["task"]["description"] in prompt
+    assert audit["prompt_semantic_coverage_rate"] == 1.0
+    assert "handshake" not in prompt and "registry" not in prompt
+
+    conflict = {**semantic, "memory": [{"summary": "not solve should be used"}]}
+    prompt, audit = compile_safe_executor_prompt(conflict)
+    assert "not solve should be used" not in prompt
+    assert audit["memory_conflict_detected"] is True
+    assert semantic["task"]["description"] in prompt
+
+    large = {**semantic, "memory": [{"summary": "x " * 300}]}
+    prompt, audit = compile_safe_executor_prompt(large, memory_token_budget=10)
+    assert "x " * 20 not in prompt
+    assert semantic["task"]["description"] in prompt
+
+
 def test_all_groups_share_semantics_and_metrics_match_actual_bytes():
     tasks = load_sequences(Path(__file__).resolve().parents[1])["mbpp"][:2]
     tokenizer = LlamaTokenCounter()
@@ -101,4 +123,4 @@ def test_all_groups_share_semantics_and_metrics_match_actual_bytes():
         assert all(record["provider_prompt_tokens"] == "unavailable" for record in records)
         if group == "C4":
             assert records[0]["memory_injected_bytes"] > 0
-            assert records[1]["memory_injected_bytes"] == 0
+            assert records[1]["memory_injected_bytes"] > 0

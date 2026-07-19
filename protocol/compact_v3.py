@@ -19,6 +19,7 @@ class V3Transmission:
     frame: bytes | None
     state_packet: StatePacket | None
     semantic_hash: str
+    diagnostics: tuple[dict[str, Any], ...] = ()
 
 
 class CompactProtocolV3:
@@ -59,17 +60,55 @@ class CompactProtocolV3:
         semantic = {"task": task, "state": state, "memory": memory}
         public_value(semantic)
         control: list[bytes] = []
-        task_ref, task_novel = self.registry.register("task", task, receiver=receiver)
-        capability_ref, capability_novel = self.registry.register("capability", {"name": "execute"}, receiver=receiver)
+        diagnostics: list[dict[str, Any]] = []
+        task_ref, task_novel = self.registry.register("task", task)
+        capability_ref, capability_novel = self.registry.register("capability", {"name": "execute"})
         memory_refs = []
         for item in memory:
-            reference, novel = self.registry.register("memory", item, receiver=receiver)
+            reference, novel = self.registry.register("memory", item)
+            already_known = self.registry.is_known(reference.short_id, receiver=receiver)
             memory_refs.append(reference.short_id)
-            if novel or not novelty_gate:
-                control.append(canonical({"register": reference.audit_id, "value": item}).encode("utf-8"))
+            registration_required = novel and not already_known
+            payload = canonical({"register": reference.audit_id, "value": item}).encode("utf-8") if registration_required else b""
+            if registration_required:
+                control.append(payload)
+            self.registry.mark_known(reference.short_id, receiver=receiver)
+            diagnostics.append({
+                "message_type": "registration" if registration_required else "reference",
+                "sender": "Registry",
+                "receiver": receiver,
+                "reference_type": "memory",
+                "reference_id": reference.short_id,
+                "registration_required": registration_required,
+                "receiver_already_known": already_known,
+                "actual_wire_bytes": len(payload),
+                "control_plane_bytes": len(payload),
+                "data_plane_bytes": 0,
+                "duplicate_registration_bytes": 0,
+                "sequence_registry_hit": not novel,
+            })
         for reference, novel in ((task_ref, task_novel), (capability_ref, capability_novel)):
-            if novel or not novelty_gate:
-                control.append(canonical({"register": reference.audit_id, "value": reference.value}).encode("utf-8"))
+            already_known = self.registry.is_known(reference.short_id, receiver=receiver)
+            reference_type = reference.audit_id.split("_", 1)[0]
+            registration_required = novel and not already_known
+            payload = canonical({"register": reference.audit_id, "value": reference.value}).encode("utf-8") if registration_required else b""
+            if registration_required:
+                control.append(payload)
+            self.registry.mark_known(reference.short_id, receiver=receiver)
+            diagnostics.append({
+                "message_type": "registration" if registration_required else "reference",
+                "sender": "Registry",
+                "receiver": receiver,
+                "reference_type": reference_type,
+                "reference_id": reference.short_id,
+                "registration_required": registration_required,
+                "receiver_already_known": already_known,
+                "actual_wire_bytes": len(payload),
+                "control_plane_bytes": len(payload),
+                "data_plane_bytes": 0,
+                "duplicate_registration_bytes": 0 if registration_required else reference.registration_bytes,
+                "sequence_registry_hit": not novel,
+            })
         packet = self.state.encode(state)
         if novelty_gate and not task_novel:
             self.deduplicated_context_bytes += len(canonical(task).encode("utf-8"))
@@ -84,7 +123,39 @@ class CompactProtocolV3:
             memory_refs=memory_refs if not novelty_gate or memory else (),
             flags=int(packet is not None),
         ).encode()
-        return V3Transmission(tuple(control), frame, packet, semantic_hash(semantic))
+        frame_memory_refs = memory_refs if not novelty_gate or memory else ()
+        for reference_id in (capability_ref.short_id, task_ref.short_id, *frame_memory_refs):
+            self.registry.mark_known(reference_id, receiver=receiver)
+        diagnostics.append({
+            "message_type": "action_frame",
+            "sender": "Planner",
+            "receiver": receiver,
+            "reference_type": "action",
+            "reference_id": 0,
+            "registration_required": False,
+            "receiver_already_known": True,
+            "actual_wire_bytes": len(frame),
+            "control_plane_bytes": 0,
+            "data_plane_bytes": len(frame),
+            "duplicate_registration_bytes": 0,
+            "sequence_registry_hit": True,
+        })
+        if packet is not None:
+            diagnostics.append({
+                "message_type": "state_full" if packet.is_full else "state_delta",
+                "sender": "Planner",
+                "receiver": receiver,
+                "reference_type": "state",
+                "reference_id": packet.sequence,
+                "registration_required": False,
+                "receiver_already_known": False,
+                "actual_wire_bytes": len(packet.payload),
+                "control_plane_bytes": 0,
+                "data_plane_bytes": len(packet.payload),
+                "duplicate_registration_bytes": 0,
+                "sequence_registry_hit": False,
+            })
+        return V3Transmission(tuple(control), frame, packet, semantic_hash(semantic), tuple(diagnostics))
 
     def resolve(self, transmission: V3Transmission, *, receiver: str) -> dict[str, Any]:
         """Resolve local IDs without exposing control frames to the LLM prompt."""

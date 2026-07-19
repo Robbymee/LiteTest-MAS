@@ -56,13 +56,14 @@ class SessionRegistry:
         self.reference_registration_bytes = 0
         self.unknown_reference_count = 0
 
-    def register(self, namespace: str, value: Any, *, receiver: str) -> tuple[RegisteredReference, bool]:
-        """Register a public value once and return whether receiver needs it."""
+    def register(self, namespace: str, value: Any, *, receiver: str | None = None) -> tuple[RegisteredReference, bool]:
+        """Register a public value once per sequence and return global novelty."""
         if not namespace or self._next_id > 0xFFFF:
             raise ValueError("invalid V3 registry namespace or capacity")
         public_value(value)
         audit_id = namespace + "_" + hashlib.sha256(canonical(value).encode("utf-8")).hexdigest()
         registered = self._by_hash.get(audit_id)
+        global_novel = registered is None
         if registered is None:
             encoded = canonical({"id": audit_id, "value": value}).encode("utf-8")
             registered = RegisteredReference(audit_id, self._next_id, value, len(encoded))
@@ -70,10 +71,9 @@ class SessionRegistry:
             self._by_hash[audit_id] = registered
             self._by_short[registered.short_id] = registered
             self.reference_registration_bytes += registered.registration_bytes
-        known = self._known_by_receiver.setdefault(receiver, set())
-        novelty = registered.short_id not in known
-        known.add(registered.short_id)
-        return registered, novelty
+        if receiver is not None:
+            self.mark_known(registered.short_id, receiver=receiver)
+        return registered, global_novel
 
     def resolve(self, short_id: int, *, receiver: str) -> Any:
         """Resolve only a reference known by the target receiver."""
@@ -86,3 +86,10 @@ class SessionRegistry:
     def is_known(self, short_id: int, *, receiver: str) -> bool:
         """Return whether a receiver has already received the short reference."""
         return short_id in self._known_by_receiver.get(receiver, set())
+
+    def mark_known(self, short_id: int, *, receiver: str) -> None:
+        """Record that an actual wire message carried this short reference."""
+        if short_id not in self._by_short:
+            self.unknown_reference_count += 1
+            raise ValueError("unknown V3 reference")
+        self._known_by_receiver.setdefault(receiver, set()).add(short_id)

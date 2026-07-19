@@ -1,10 +1,44 @@
 # Status
 
+## M10 C4 Safe Compiler 质量修复（2026-07-19）
+
+已定位 C4 相比 C1/C3 少成功 1 个任务的问题。修复前 `runs/m10/real_sequence_seed42_registry_dedup_20260718_v2/` 中唯一 C4 独有失败任务为 `mbpp_sanitized:794`：C1/C3 均为 task success true、official tests `3/3`，C4 为 task success false、official tests `0/3`。新增 Prompt 语义覆盖审计后确认 function name、signature 和完整公开 description 均保留，`prompt_semantic_coverage_rate=1.0`，失败不是任务字段被 compiler 删除，而是 C4 Sparse Routing 在后续轮次停止注入仍有效的公开 Memory。
+
+已新增 `prompt_semantic_coverage` 和 Safe Compact Prompt Compiler：任务语义必须无损保留，Memory 只能附加在完整任务语义之后；Memory 冲突或超预算时删除 Memory，不裁剪任务；控制字段、registry、handshake 和 receiver 元数据不得进入模型 Prompt。C4 现在每轮对通过 Gate、无冲突且在预算内的公开 Memory 进行安全附加，通信层仍使用 receiver-known cache 与短 ID。
+
+已对 `mbpp_sanitized:794` 运行 A-H 反事实消融，目录为 `runs/m10/counterfactual_mbpp_794_safe_compiler_20260718/`。结果显示无 Memory 的 B/C/G 均失败，带 Memory 的 A/D/E/F/H 均通过，因此根因为 Sparse Routing/Memory 注入策略，而非 Novelty Gate、canonical semantics 或基础设施。
+
+修复后重新运行 MBPP、seed 42、C1-C4 各 10 轮，共 40 条真实请求，最终有效目录为 `runs/m10/real_sequence_seed42_safe_compiler_20260718_v2/`，图表为 `reports/m10/real-sequence-seed42-safe-compiler-figures-20260718-v2/`。审计 `valid=true`，semantic hash match rate `1.0`，prompt semantic coverage rate `1.0`，infrastructure failure `0`，unknown reference count `0`。最新指标：C1 `12762` wire bytes、`1444` provider prompt tokens、`9/10` success、`28/31` official tests；C3 `4303` wire bytes、`66.28%` wire saving、`1444` provider prompt tokens、`9/10` success、`28/31` official tests；C4 `4263` wire bytes、`66.60%` wire saving、`1444` provider prompt tokens、`9/10` success、`28/31` official tests。C4 与 C1/C3 成功任务集合完全一致，但 Provider Prompt Token 不再低于 C1。
+
+质量非劣继续按 C2_vs_C1、C3_vs_C1、C4_vs_C1、C4_vs_C3 分别输出；四项 observed delta 均为 `0.0`，paired agreement 均为 `1.0`，但当前只有 10 个 paired tasks，状态均为 `insufficient_sample`。因此当前满足启动 MBPP 三 seed、120 条预正式实验的工程条件，但仍不能声明正式 M10 结论；下一步只能在用户单独授权后运行 MBPP 三 seed 120 条预正式实验。
+
 ## M10 CompactProtocol V3 独立实验
+
+### M10 真实模型 Canary 验证（2026-07-18）
+
+已使用本机 `llama-server` 的 OpenAI-compatible API 完成 bounded real-backend canary。运行目录为 `runs/m10/real_canary_20260718/`，结果范围为 `m10_real_backend_canary`：MBPP、seed 42、C1-C4 每组 2 轮，共 8 条真实请求。使用本地 Llama 3.1-8B tokenizer，`tokenizer_source=llama_3_1_8b_local`；semantic hash 一致率 `1.0`，基础设施失败 `0`。公开记录审计 `valid=true`、错误数 `0`；聚合写入 `runs/m10/real_canary_20260718/aggregate.json`，图表写入 `reports/m10/real-canary-figures-20260718/`。
+
+本次结果仅证明真实服务、协议编码/解码、Prompt Compiler、tokenizer 计数和公开记录审计链路可运行，不构成 M10 正式实验结论。2 轮样本中，C2/C3/C4 相对 C1 的 wire bytes 节省率分别为 `-0.2096`、`-0.6657`、`-0.0547`；C4 的 provider prompt tokens 出现下降，但 task success 仍为 `unavailable`。因此不得据此宣称达到 Spec 中的节省率或质量非劣目标。
+
+### M10 单 seed 十轮真实序列 Canary
+
+### M10 Registry 去重修复与质量口径修正
+
+已修复 C3/C4 中 V3 registration 按 receiver 重复发送的问题：`SessionRegistry` 改为 sequence 级共享 registry，scope 为 dataset + seed + experiment group；同一 canonical 内容只注册一次，后续 receiver 只通过 session-local 短 ID 引用。本地 register、resolve 和 cache lookup 不计入 wire bytes；审计要求 unknown reference 为 `0`，同一短 ID 不得重复 `registration_required=true`。Memory 仍在 5-task group 边界重置注入状态，但 Protocol Session、capability、schema/template handshake 不重置。
+
+修复后重新运行 MBPP、seed 42、C1-C4 各 10 轮真实 canary，共 40 条请求，目录为 `runs/m10/real_sequence_seed42_registry_dedup_20260718_v2/`，图表为 `reports/m10/real-sequence-seed42-registry-dedup-figures-20260718-v2/`。公开审计 `valid=true`、semantic hash 一致率 `1.0`、基础设施失败 `0`、unknown reference 总数 `0`。C3 wire bytes 从修复前 `18966` 降至 `4303`，相对 C1 的节省率从 `-0.4861` 改为 `0.6628`；C3 registration bytes 从 `18039` 降为 task registration `3083` + memory registration `176` + capability registration `117`，action frame 为 `540`，state full/delta 合计 `308`。
+
+新结果中累计 wire bytes 为 C1 `12762`、C2 `12449`、C3 `4303`、C4 `4263`；Provider Prompt Token 为 C1/C2/C3 `1444`、C4 `1268`。质量统计不再使用全局 `quality_noninferior`，改为逐组输出：C2_vs_C1 与 C3_vs_C1 成功任务集合相同，状态为 `insufficient_sample`；C4_vs_C1 与 C4_vs_C3 观察差异为 `-0.1`，paired CI 下界 `-0.3`，状态为 `false`。因此当前不满足启动 120 条预正式实验的条件，原因是 C4 质量非劣门槛未通过，且样本仍仅为 MBPP 单 seed。
+
+已在 Windows 本地 `llama-server` 上执行 M10 单 seed 真实序列 canary：MBPP、seed 42、C1-C4 各 10 轮，共 40 条真实请求；未运行 240 条正式实验，未修改 M9/M9.1 冻结数据。运行目录为 `runs/m10/real_sequence_seed42_20260718/`，聚合为 `runs/m10/real_sequence_seed42_20260718/aggregate.json`，图表写入 `reports/m10/real-sequence-seed42-figures-20260718/`。公开审计 `valid=true`、错误数 `0`，semantic hash 一致率 `1.0`，基础设施失败 `0`。
+
+本轮修正了报告中 tokenizer 状态表述：mock canary 仍允许 Token 为 `unavailable`，真实后端模式必须加载 `M10_TOKENIZER_PATH`，本次 tokenizer 为 `llama_3_1_8b_local`。Runner 已新增逐轮、逐消息字节明细，覆盖 handshake、registration、action frame、state full/delta 和 memory reference，并输出固定成本 H、每轮成本 P、Text 每轮成本 B 与 break-even round。C3 高于 C1 的主要原因不是本地操作误计或完整 hash ID 直接作为 action frame，而是对 Retriever、Executor、Summarizer 三个 receiver 重复发送 task、memory、capability 注册：C3 的 18,966 bytes 中 registration 为 18,039 bytes，action frame 仅 540 bytes，state full/delta 合计 308 bytes。
+
+10 轮 canary 中，累计 wire bytes 为 C1 `12762`、C2 `12449`、C3 `18966`、C4 `10663`；相对 C1 的 wire-byte 节省率为 C2 `0.0245`、C3 `-0.4861`、C4 `0.1645`。成本模型给出 C2 break-even round `4`、C4 break-even round `3`、C3 无 break-even。Provider prompt tokens 为 C1 `1444`、C2 `4083`、C3 `1444`、C4 `1268`。official-test 质量为 C1/C3/C4 均 `8/10` task success、`25/31` official tests passed，C2 为 `0/10` task success、`0/3` official tests passed；质量非劣为 `false`，不得宣称正式 M10 质量非劣成立。
 
 已在独立分支 `experiment/m10-compact-protocol-v3` 建立 M10 通信效率实验框架。C1-C4 使用相同公开语义对象和关联任务设计；V3 新增二进制 Action Frame、session-local 短 ID、receiver-known 注册缓存、State Delta、Novelty Gate 和最小 Prompt Compiler。该阶段不修改 M9/M9.1 正式结果或冻结标签。
 
-当前仅完成 MBPP、seed 42、每组 2 轮的 mock canary，共 8 条记录。semantic hash 一致率为 `1.0`，基础设施失败为 `0`。本机没有本地 Llama 3.1-8B tokenizer，文本 Token、模型可见 Token、Provider Token、task success 和质量非劣分析均保持 `unavailable`；未启动大规模真实模型实验。
+此前完成 MBPP、seed 42、每组 2 轮的 mock canary，共 8 条记录。semantic hash 一致率为 `1.0`，基础设施失败为 `0`。mock backend 不产生 Provider Token 或 task success，因此相关质量指标保持 `unavailable`；真实后端 canary 已单独记录，仍未启动大规模正式实验。
 
 ## 最终提交前一致性修复与精简
 

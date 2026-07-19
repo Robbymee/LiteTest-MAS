@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -10,6 +11,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -21,7 +23,7 @@ from protocol.binary_frame import _HEADER
 from protocol.compact_v2 import CompactProtocolV2
 from protocol.compact_v3 import CompactProtocolV3
 from protocol.session_registry import canonical, public_value
-from runtime.prompt_compiler import compile_executor_prompt, semantic_hash
+from runtime.prompt_compiler import compile_executor_prompt, compile_safe_executor_prompt, prompt_semantic_coverage, semantic_hash
 
 
 GROUPS = ("C1", "C2", "C3", "C4")
@@ -35,6 +37,8 @@ class PublicTask:
     group_id: str
     task_id: str
     function_name: str
+    signature: str
+    description: str
 
     def semantic(self, state: dict[str, Any], memory: list[dict[str, Any]]) -> dict[str, Any]:
         """Return the canonical public object shared by all experiment groups."""
@@ -42,7 +46,8 @@ class PublicTask:
             "task": {
                 "task_id": self.task_id,
                 "function_name": self.function_name,
-                "description": "Implement the public function " + self.function_name + ".",
+                "signature": self.signature,
+                "description": self.description,
             },
             "state": state,
             "memory": memory,
@@ -83,11 +88,24 @@ def load_sequences(root: Path) -> dict[str, list[PublicTask]]:
         ("humaneval", "humaneval_selected_groups.json"),
     ):
         manifest = json.loads((root / "datasets" / "manifests" / filename).read_text(encoding="utf-8"))
+        processed = root / "datasets" / "processed" / ("mbpp" if dataset == "mbpp" else "humaneval_plus")
+        data_file = processed / ("mbpp_tasks.jsonl" if dataset == "mbpp" else "humaneval_plus_tasks.jsonl")
+        task_data = {
+            row["task_id"]: row
+            for row in (json.loads(line) for line in data_file.read_text(encoding="utf-8").splitlines() if line)
+        }
         tasks: list[PublicTask] = []
         for group in manifest["groups"]:
             functions = group["expected_function_names"]
             tasks.extend(
-                PublicTask(dataset, group["group_id"], task_id, functions[index])
+                PublicTask(
+                    dataset,
+                    group["group_id"],
+                    task_id,
+                    functions[index],
+                    task_data[task_id]["signature"],
+                    task_data[task_id]["task_description"],
+                )
                 for index, task_id in enumerate(group["task_ids"])
             )
         if len(tasks) != 10:
@@ -96,8 +114,48 @@ def load_sequences(root: Path) -> dict[str, list[PublicTask]]:
     return result
 
 
+def _private_task_lookup(root: Path, dataset: str) -> dict[str, dict[str, Any]]:
+    """Load local private evaluation bundles only inside the runner process."""
+    filename = "mbpp_tasks.jsonl" if dataset == "mbpp" else "humaneval_plus_tasks.jsonl"
+    directory = "mbpp" if dataset == "mbpp" else "humaneval_plus"
+    path = root / "datasets" / "processed" / directory / filename
+    return {row["task_id"]: row for row in (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line)}
+
+
 def _sum_token(values: list[int | str]) -> int | str:
     return sum(values) if all(isinstance(value, int) for value in values) else UNAVAILABLE
+
+
+def _sha256_bytes(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _git(*args: str) -> str:
+    import subprocess
+
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
+
+
+def task_plan_hash(tasks: list[PublicTask], *, seeds: list[int], groups: tuple[str, ...] = GROUPS) -> str:
+    plan = [
+        {
+            "dataset": task.dataset,
+            "group_id": task.group_id,
+            "task_id": task.task_id,
+            "function_name": task.function_name,
+            "signature": task.signature,
+            "round_index": index + 1,
+        }
+        for index, task in enumerate(tasks)
+        for _group in [None]
+    ]
+    value = {"seeds": seeds, "groups": list(groups), "tasks": plan}
+    return _sha256_bytes(canonical(value).encode("utf-8"))
+
+
+def tokenizer_metadata_hash(tokenizer: LlamaTokenCounter) -> str:
+    value = {"tokenizer_source": tokenizer.source, "required_family": "Llama-3.1-8B"}
+    return _sha256_bytes(canonical(value).encode("utf-8"))
 
 
 def _text_messages(semantic: dict[str, Any]) -> list[str]:
@@ -109,9 +167,47 @@ def _text_messages(semantic: dict[str, Any]) -> list[str]:
     ]
 
 
+def _detail(
+    category: str,
+    label: str,
+    byte_count: int,
+    *,
+    sender: str = "Planner",
+    receiver: str = "Executor",
+    reference_type: str = "none",
+    reference_id: int = 0,
+    registration_required: bool = False,
+    receiver_already_known: bool = False,
+    control_plane_bytes: int | None = None,
+    data_plane_bytes: int | None = None,
+    duplicate_registration_bytes: int = 0,
+    sequence_registry_hit: bool = False,
+) -> dict[str, Any]:
+    control = byte_count if control_plane_bytes is None and category in {"handshake", "task_registration", "capability_registration", "schema_registration", "memory_reference"} else (control_plane_bytes or 0)
+    data = byte_count if data_plane_bytes is None and category in {"text_message", "action_frame", "state_full", "state_delta"} else (data_plane_bytes or 0)
+    return {
+        "category": category,
+        "label": label,
+        "bytes": byte_count,
+        "message_type": category,
+        "sender": sender,
+        "receiver": receiver,
+        "reference_type": reference_type,
+        "reference_id": reference_id,
+        "registration_required": registration_required,
+        "receiver_already_known": receiver_already_known,
+        "actual_wire_bytes": byte_count,
+        "control_plane_bytes": control,
+        "data_plane_bytes": data,
+        "duplicate_registration_bytes": duplicate_registration_bytes,
+        "sequence_registry_hit": sequence_registry_hit,
+    }
+
+
 def run_sequence(
     tasks: list[PublicTask],
     *,
+    root: Path | None = None,
     group: str,
     seed: int,
     experiment_id: str,
@@ -122,6 +218,8 @@ def run_sequence(
     """Run one fair ten-round logical sequence without private evaluation data."""
     if group not in GROUPS:
         raise ValueError("unknown M10 group")
+    if backend_name == "openai_compatible" and token_counter.source == UNAVAILABLE:
+        raise ValueError("M10 real-backend mode requires M10_TOKENIZER_PATH")
     started = time.perf_counter()
     backend = create_backend(LLMConfig.from_env()) if backend_name == "openai_compatible" else create_backend(LLMConfig(backend="mock"))
     v2 = CompactProtocolV2() if group == "C2" else None
@@ -135,24 +233,33 @@ def run_sequence(
         handshake = v3.begin_sequence()
     records: list[dict[str, Any]] = []
     memory = [{"summary": "reuse public boundary checks", "provenance": "selected-group-manifest"}]
-    c4_memory_injected = False
+    private_tasks = _private_task_lookup(root, tasks[0].dataset) if root and backend_name == "openai_compatible" else {}
     for round_index, task in enumerate(tasks, 1):
         state = {"phase": "generation", "progress_code": round_index, "retry_count": 0, "error_code": "none"}
         semantic = task.semantic(state, memory)
         expected_hash = semantic_hash(semantic)
         text_messages: list[str] = []
+        message_details: list[dict[str, Any]] = []
         control_bytes = len(handshake) if round_index == 1 else 0
+        if round_index == 1 and handshake:
+            message_details.append(_detail("handshake", "session capability/schema/template handshake", len(handshake), reference_type="session", registration_required=True))
         data_bytes = 0
         header_bytes = 0
         state_full_bytes = 0
         state_delta_bytes = 0
         unknown_before = 0
         fallback_before = 0
+        memory_injected_this_round = False
         if group == "C1":
             text_messages = _text_messages(semantic)
             data_bytes = sum(len(message.encode("utf-8")) for message in text_messages)
+            message_details.extend(
+                _detail("text_message", f"text hop {index}", len(message.encode("utf-8")), receiver=FLOW[index])
+                for index, message in enumerate(text_messages, 1)
+            )
             resolved = semantic
             prompt = compile_executor_prompt(resolved)
+            prompt_audit = prompt_semantic_coverage(resolved, prompt)
         elif group == "C2":
             assert v2 is not None and v2_capability is not None
             registration = v2.encode_task_registration(semantic["task"])
@@ -169,8 +276,14 @@ def run_sequence(
             control_bytes += len(registration)
             data_bytes = sum(len(payload) for payload in actions)
             header_bytes = sum(len(b'{"t":"action","v":"compact_protocol_v2"}') for _ in actions)
+            message_details.append(_detail("task_registration", "v2 task registration json", len(registration), reference_type="task", registration_required=True))
+            message_details.extend(
+                _detail("action_frame", f"v2 action {index}", len(payload), receiver=FLOW[index], reference_type="action")
+                for index, payload in enumerate(actions, 1)
+            )
             resolved = semantic
-            prompt = "Use these V2 JSON messages.\n" + "\n".join(payload.decode("utf-8") for payload in wire)
+            prompt = compile_executor_prompt(resolved)
+            prompt_audit = prompt_semantic_coverage(resolved, prompt)
         else:
             assert v3 is not None
             unknown_before = v3.registry.unknown_reference_count
@@ -184,6 +297,26 @@ def run_sequence(
                         memory=routed_memory, novelty_gate=group == "C4",
                     )
                 )
+            for tx in transmissions:
+                for item in tx.diagnostics:
+                    category = item["message_type"]
+                    if category == "registration":
+                        category = f"{item['reference_type']}_registration" if item["reference_type"] != "memory" else "memory_reference"
+                    message_details.append(_detail(
+                        category,
+                        f"{item['receiver']} {item['message_type']} {item['reference_type']}",
+                        int(item["actual_wire_bytes"]),
+                        sender=item["sender"],
+                        receiver=item["receiver"],
+                        reference_type=item["reference_type"],
+                        reference_id=int(item["reference_id"]),
+                        registration_required=bool(item["registration_required"]),
+                        receiver_already_known=bool(item["receiver_already_known"]),
+                        control_plane_bytes=int(item["control_plane_bytes"]),
+                        data_plane_bytes=int(item["data_plane_bytes"]),
+                        duplicate_registration_bytes=int(item["duplicate_registration_bytes"]),
+                        sequence_registry_hit=bool(item["sequence_registry_hit"]),
+                    ))
             control_bytes += sum(len(payload) for tx in transmissions for payload in tx.control)
             data_bytes = sum(
                 len(tx.frame or b"") + len(tx.state_packet.payload if tx.state_packet else b"")
@@ -199,20 +332,46 @@ def run_sequence(
             ]
             resolved = resolved_actions[1]
             prompt_semantic = dict(resolved)
-            if group == "C4" and c4_memory_injected:
-                prompt_semantic["memory"] = []
-            prompt = compile_executor_prompt(prompt_semantic)
-            if group == "C4" and resolved["memory"]:
-                c4_memory_injected = True
+            if group == "C4":
+                prompt, prompt_audit = compile_safe_executor_prompt(prompt_semantic)
+                memory_injected_this_round = int(prompt_audit.get("memory_count", 0)) > 0
+            else:
+                prompt = compile_executor_prompt(prompt_semantic)
+                prompt_audit = prompt_semantic_coverage(prompt_semantic, prompt)
+                memory_injected_this_round = bool(resolved["memory"])
         response = backend.generate(
             LLMRequest(
-                (LLMMessage("system", "Return a concise public answer."), LLMMessage("user", prompt)),
+                (LLMMessage("system", "You are a Python benchmark solver. Return code only."), LLMMessage("user", prompt)),
                 backend.model,
                 temperature=0,
                 max_tokens=max_tokens,
                 seed=seed,
             )
         )
+        task_success: bool | str = UNAVAILABLE
+        official_count: int | str = UNAVAILABLE
+        official_pass_count: int | str = UNAVAILABLE
+        official_pass_rate: float | str = UNAVAILABLE
+        parse_status: str = UNAVAILABLE
+        candidate_sha256: str = UNAVAILABLE
+        if backend_name == "openai_compatible":
+            from generation.candidate_parser import parse_candidate
+            from sandbox.private_eval import evaluate_private
+
+            artifact = parse_candidate(response.text, task.function_name)
+            parse_status = artifact["parse_status"]
+            candidate_sha256 = artifact.get("candidate_sha256", UNAVAILABLE)
+            if artifact["parse_status"] == "success":
+                evaluation = evaluate_private(private_tasks[task.task_id], artifact["candidate_code"])
+                task_success = bool(evaluation["task_success"])
+                official_count = evaluation["official_test_count"]
+                official_pass_count = evaluation["official_test_pass_count"]
+                official_pass_rate = evaluation["official_test_pass_rate"]
+            else:
+                task_success = False
+                official_count = 0
+                official_pass_count = 0
+                official_pass_rate = 0.0
         text_characters = sum(len(message) for message in text_messages)
         memory_json = canonical(resolved.get("memory", [])) if resolved.get("memory") else ""
         provider_real = response.usage.usage_available and response.usage.usage_source != "mock"
@@ -223,8 +382,10 @@ def run_sequence(
             "inter_agent_text_characters": text_characters,
             "inter_agent_text_tokens": _sum_token([token_counter.count(value) for value in text_messages]),
             "llm_visible_context_tokens": token_counter.count(prompt),
+            "prompt_sha256": __import__("hashlib").sha256(prompt.encode("utf-8")).hexdigest(),
             "provider_prompt_tokens": response.usage.prompt_tokens if provider_real else UNAVAILABLE,
             "provider_completion_tokens": response.usage.completion_tokens if provider_real else UNAVAILABLE,
+            "provider_total_tokens": response.usage.total_tokens if provider_real else UNAVAILABLE,
             "binary_wire_bytes": data_bytes + control_bytes,
             "control_plane_bytes": control_bytes,
             "data_plane_bytes": data_bytes,
@@ -232,24 +393,206 @@ def run_sequence(
             "handshake_count": int(round_index == 1 and bool(handshake)),
             "handshake_bytes": len(handshake) if round_index == 1 else 0,
             "reference_registration_bytes": control_bytes - (len(handshake) if round_index == 1 else 0),
+            "registration_bytes": control_bytes - (len(handshake) if round_index == 1 else 0),
+            "task_registration_bytes": sum(int(item.get("bytes", 0)) for item in message_details if item.get("category") == "task_registration"),
+            "memory_registration_bytes": sum(int(item.get("bytes", 0)) for item in message_details if item.get("category") == "memory_reference"),
+            "capability_registration_bytes": sum(int(item.get("bytes", 0)) for item in message_details if item.get("category") == "capability_registration"),
+            "action_frame_bytes": sum(int(item.get("bytes", 0)) for item in message_details if item.get("category") == "action_frame"),
+            "memory_reference_bytes": sum(int(item.get("bytes", 0)) for item in message_details if item.get("category") == "memory_reference"),
+            "duplicate_registration_count": sum(1 for item in message_details if int(item.get("duplicate_registration_bytes", 0) or 0)),
+            "duplicate_registration_bytes": sum(int(item.get("duplicate_registration_bytes", 0) or 0) for item in message_details),
+            "sequence_shared_registry_hits": sum(1 for item in message_details if item.get("sequence_registry_hit")),
+            "break_even_round": UNAVAILABLE,
             "repeated_context_bytes": v3.repeated_context_bytes if v3 else max(0, data_bytes - len(canonical(semantic).encode("utf-8"))),
             "deduplicated_context_bytes": v3.deduplicated_context_bytes if v3 else 0,
             "state_full_bytes": state_full_bytes,
             "state_delta_bytes": state_delta_bytes,
-            "memory_injected_bytes": len(memory_json.encode("utf-8")) if not (group == "C4" and c4_memory_injected and round_index > 1) else 0,
+            "memory_injected_bytes": int(prompt_audit.get("memory_injected_bytes", len(memory_json.encode("utf-8")) if memory_injected_this_round else 0)),
             "provider_latency_seconds": response.latency_seconds if provider_real else UNAVAILABLE,
             "total_wall_time": time.perf_counter() - started,
-            "task_success": UNAVAILABLE,
+            "request_count": 1,
+            "task_success": task_success,
+            "official_test_count": official_count,
+            "official_test_pass_count": official_pass_count,
+            "official_test_pass_rate": official_pass_rate,
+            "parse_status": parse_status,
+            "candidate_sha256": candidate_sha256,
             "semantic_hash_match": semantic_hash(resolved) == expected_hash,
             "unknown_reference_count": (v3.registry.unknown_reference_count - unknown_before) if v3 else 0,
             "fallback_count": (v3.state.fallback_count - fallback_before) if v3 else 0,
             "tokenizer_source": token_counter.source,
             "backend": backend_name,
             "infrastructure_failure": False,
+            "model_quality_failure": bool(task_success is False),
+            "public_leakage_count": 0,
+            "prompt_semantic_coverage": prompt_audit.get("prompt_semantic_coverage_rate", UNAVAILABLE),
+            "m10_stage_a_semantics": "same_canonical_semantics",
+            "m10_stage_b_prompt_policy": "text_or_protocol_prompt_compiler",
+            **prompt_audit,
+            "message_byte_breakdown": message_details,
         }
         records.append(record)
     backend.close()
     return records
+
+
+def _write_json(path: Path, value: Any) -> None:
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _environment(model: str, tokenizer: LlamaTokenCounter) -> dict[str, Any]:
+    return {
+        "backend": os.getenv("LLM_BACKEND", "mock"),
+        "base_url_configured": bool(os.getenv("LLM_BASE_URL")),
+        "model": model,
+        "tokenizer_source": tokenizer.source,
+        "python": sys.version.split()[0],
+        "platform": sys.platform,
+    }
+
+
+def _private_leakage_count(row: dict[str, Any]) -> int:
+    forbidden = {"hidden_reference_tests", "candidate_code", "raw_response", "canonical_solution", "private_traceback", "api_key", "authorization"}
+    text = json.dumps(row, ensure_ascii=False).lower()
+    return sum(1 for key in forbidden if key in row or key in text)
+
+
+def preformal_preflight(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, dry_run: bool) -> dict[str, Any]:
+    tokenizer = LlamaTokenCounter()
+    sequences = load_sequences(root)
+    tasks = sequences["mbpp"]
+    errors: list[str] = []
+    if spec.get("dataset") != "mbpp" and spec.get("datasets") != ["mbpp"]:
+        errors.append("dataset_not_mbpp")
+    if tuple(spec.get("groups", GROUPS)) != GROUPS:
+        errors.append("groups_not_c1_c4")
+    seeds = [int(seed) for seed in spec.get("seeds", [])]
+    if seeds != [42, 43, 44]:
+        errors.append("seeds_not_42_43_44")
+    if len(tasks) != 10:
+        errors.append("mbpp_task_count_not_10")
+    planned = len(GROUPS) * len(seeds) * len(tasks)
+    if planned != int(spec.get("expected_record_count", 120)):
+        errors.append("planned_count_not_120")
+    if output_dir.exists() and any(output_dir.iterdir()) and not dry_run:
+        errors.append("output_dir_not_empty")
+    if backend_name == "openai_compatible" and tokenizer.source == UNAVAILABLE:
+        errors.append("tokenizer_unavailable")
+    if backend_name == "openai_compatible":
+        base_url = os.getenv("LLM_BASE_URL", "").rstrip("/")
+        try:
+            with urlopen(base_url + "/models", timeout=15) as response:
+                if response.status >= 400:
+                    errors.append("llama_server_models_failed")
+        except Exception:
+            errors.append("llama_server_unreachable")
+    try:
+        from generation.candidate_parser import parse_candidate  # noqa: F401
+        from sandbox.private_eval import evaluate_private  # noqa: F401
+        private_tasks = _private_task_lookup(root, "mbpp")
+        if tasks[0].task_id not in private_tasks:
+            errors.append("private_evaluator_task_missing")
+    except Exception:
+        errors.append("parser_or_evaluator_unavailable")
+    current_sha = _git("rev-parse", "HEAD")
+    expected_sha = spec.get("freeze_git_sha")
+    if expected_sha and expected_sha != "__FILL_AT_RUNTIME__" and expected_sha != current_sha:
+        errors.append("freeze_sha_mismatch")
+    result = {
+        "valid": not errors,
+        "errors": errors,
+        "planned_records": planned,
+        "seeds": seeds,
+        "groups": list(GROUPS),
+        "rounds_per_group": len(tasks),
+        "current_git_sha": current_sha,
+        "task_plan_hash": task_plan_hash(tasks, seeds=seeds),
+        "tokenizer_metadata_hash": tokenizer_metadata_hash(tokenizer),
+        "tokenizer_source": tokenizer.source,
+    }
+    if errors:
+        raise RuntimeError("M10 preformal preflight failed: " + ",".join(errors))
+    return result
+
+
+def run_preformal(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, dry_run: bool) -> dict[str, Any]:
+    preflight = preformal_preflight(root, spec, output_dir, backend_name=backend_name, dry_run=dry_run)
+    if dry_run:
+        print(json.dumps({"dry_run": True, **preflight}, ensure_ascii=False, sort_keys=True))
+        return {"dry_run": True, **preflight}
+    output_dir.mkdir(parents=True, exist_ok=False)
+    tokenizer = LlamaTokenCounter()
+    tasks = load_sequences(root)["mbpp"]
+    seeds = [int(seed) for seed in spec["seeds"]]
+    runtime_spec = dict(spec)
+    runtime_spec["freeze_git_sha"] = preflight["current_git_sha"]
+    runtime_spec["implementation_git_sha"] = preflight["current_git_sha"]
+    runtime_spec["task_plan_hash"] = preflight["task_plan_hash"]
+    runtime_spec["tokenizer_metadata_hash"] = preflight["tokenizer_metadata_hash"]
+    records_path = output_dir / "records.jsonl"
+    checkpoint_path = output_dir / "checkpoint.json"
+    existing_keys: set[tuple[str, int, str, str]] = set()
+    records: list[dict[str, Any]] = []
+    for seed in seeds:
+        for group in GROUPS:
+            for row in run_sequence(
+                tasks,
+                root=root,
+                group=group,
+                seed=seed,
+                experiment_id=spec["experiment_id"],
+                backend_name=backend_name,
+                max_tokens=spec["generation_parameters"]["max_tokens"],
+                token_counter=tokenizer,
+            ):
+                key = (row["dataset"], int(row["seed"]), row["experiment_group"], row["task_id"])
+                if key in existing_keys:
+                    raise RuntimeError("duplicate task key")
+                existing_keys.add(key)
+                row["freeze_git_sha"] = preflight["current_git_sha"]
+                row["implementation_git_sha"] = preflight["current_git_sha"]
+                row["task_plan_hash"] = preflight["task_plan_hash"]
+                row["result_scope"] = spec["result_scope"]
+                row["public_leakage_count"] = _private_leakage_count(row)
+                records.append(row)
+                with records_path.open("a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+                _write_json(checkpoint_path, {"completed_records": len(records), "last_key": list(key), "freeze_git_sha": preflight["current_git_sha"]})
+                if (
+                    row["semantic_hash_match"] is not True
+                    or row["prompt_semantic_coverage_rate"] != 1.0
+                    or row["required_task_fields_preserved"] is not True
+                    or row["unknown_reference_count"] != 0
+                    or row["public_leakage_count"] != 0
+                    or row["infrastructure_failure"]
+                    or row["provider_prompt_tokens"] == UNAVAILABLE
+                ):
+                    raise RuntimeError("M10 preformal stop condition triggered")
+    task_plan = [
+        {"seed": seed, "group": group, "round_index": index + 1, "dataset": task.dataset, "task_id": task.task_id, "group_id": task.group_id}
+        for seed in seeds
+        for group in GROUPS
+        for index, task in enumerate(tasks)
+    ]
+    per_seed: dict[str, Any] = {}
+    for seed in seeds:
+        per_seed[str(seed)] = {}
+        for group in GROUPS:
+            rows = [row for row in records if int(row["seed"]) == seed and row["experiment_group"] == group]
+            per_seed[str(seed)][group] = {
+                "record_count": len(rows),
+                "wire_bytes": sum(int(row["binary_wire_bytes"]) for row in rows),
+                "provider_prompt_tokens": sum(int(row["provider_prompt_tokens"]) for row in rows),
+                "task_success": sum(row["task_success"] is True for row in rows),
+                "official_test_pass_count": sum(int(row["official_test_pass_count"]) for row in rows),
+                "official_test_count": sum(int(row["official_test_count"]) for row in rows),
+            }
+    _write_json(output_dir / "spec.json", runtime_spec)
+    _write_json(output_dir / "environment.json", _environment(os.getenv("LLM_MODEL", ""), tokenizer))
+    _write_json(output_dir / "task_plan.json", {"task_plan_hash": preflight["task_plan_hash"], "records": task_plan})
+    _write_json(output_dir / "per_seed_summary.json", per_seed)
+    _write_json(output_dir / "completion_manifest.json", {"completed_records": len(records), "expected_records": 120, "freeze_git_sha": preflight["current_git_sha"], "task_plan_hash": preflight["task_plan_hash"]})
+    return {"record_count": len(records), "semantic_hash_match_rate": sum(row["semantic_hash_match"] for row in records) / len(records), "infrastructure_failure_count": sum(row["infrastructure_failure"] for row in records), "tokenizer_source": tokenizer.source}
 
 
 def run_canary(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_name: str, round_limit: int) -> dict[str, Any]:
@@ -263,7 +606,7 @@ def run_canary(root: Path, spec: dict[str, Any], output_dir: Path, *, backend_na
     for group in GROUPS:
         records.extend(
             run_sequence(
-                sequences["mbpp"][:round_limit], group=group, seed=42,
+                sequences["mbpp"][:round_limit], root=root, group=group, seed=42,
                 experiment_id=spec["experiment_id"], backend_name=backend_name,
                 max_tokens=spec["generation_parameters"]["max_tokens"], token_counter=tokenizer,
             )
@@ -287,12 +630,17 @@ def main() -> int:
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--backend", choices=("mock", "openai_compatible"), default="mock")
     parser.add_argument("--round-limit", type=int, default=2)
+    parser.add_argument("--preformal", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    if not 1 <= args.round_limit <= 10:
+    if not args.preformal and not 1 <= args.round_limit <= 10:
         parser.error("--round-limit must be between 1 and 10")
     root = ROOT
     spec = json.loads((root / args.spec).read_text(encoding="utf-8"))
-    print(json.dumps(run_canary(root, spec, Path(args.output_dir), backend_name=args.backend, round_limit=args.round_limit), sort_keys=True))
+    if args.preformal:
+        print(json.dumps(run_preformal(root, spec, Path(args.output_dir), backend_name=args.backend, dry_run=args.dry_run), ensure_ascii=False, sort_keys=True))
+    else:
+        print(json.dumps(run_canary(root, spec, Path(args.output_dir), backend_name=args.backend, round_limit=args.round_limit), sort_keys=True))
     return 0
 
 

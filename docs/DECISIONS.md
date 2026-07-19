@@ -1,6 +1,18 @@
 # Decisions
 
+## 2026-07-19 M10 C4 Safe Compiler 质量边界
+
+88. M10 C4 的 Prompt 压缩不得删除或概括 task-specific semantics：function name、完整 signature、完整公开 description、公开约束和返回 code only 指令必须保留。新增 `prompt_semantic_coverage` 审计作为真实后端记录的必备字段；任一 required task field 缺失、coverage < 1.0、description hash 不一致、Memory 冲突、控制字段泄漏或 Prompt 结构异常时，必须 fallback 到 Safe Compact Prompt。Memory 只能附加在完整任务语义之后；冲突或超预算时删除 Memory，不裁剪任务。
+
+89. 2026-07-19 对 C4 独有失败任务 `mbpp_sanitized:794` 的 A-H 反事实消融表明，失败来自 Sparse Routing 过早停止注入有效公开 Memory：无 Memory 的 B/C/G 均失败，带 Memory 的 A/D/E/F/H 均通过。C4 因此改为每轮对通过 Gate、无冲突且在预算内的公开 Memory 进行安全附加；通信层继续使用 receiver-known cache 和 session-local 短 ID，本地 resolve/cache lookup 不计入 wire bytes。修复后 C4 在 MBPP seed 42 10 轮 canary 中恢复到 `9/10` task success 和 `28/31` official tests，但 Provider Prompt Token 回到 `1444`，不再保留修复前约 12% 的 Prompt Token 节省。该结果要求报告将 C3 作为通信层主结果，将 C4 作为端到端优化/消融结果，且不得声明正式 M10 质量非劣。
+
 ## M10 CompactProtocol V3
+
+83. 2026-07-18 在 Windows 本地 `llama-server` 上完成 M10 bounded real-backend canary：MBPP、seed 42、C1-C4 各 2 轮，共 8 条请求。真实服务调用、Llama tokenizer、semantic hash 校验和公开字段审计均通过，`semantic_hash_match_rate=1.0`、`infrastructure_failure_count=0`。该结果范围固定为 `m10_real_backend_canary`，不升级为正式 M10 结论；wire-byte 节省率和 task success 必须等待完整预注册运行后再解释。
+84. M10 正式真实后端模式必须加载 `M10_TOKENIZER_PATH`，不得在 Token 指标为 `unavailable` 时继续执行真实 canary 或正式运行。mock canary 可保留 Token 与 Provider 指标为 `unavailable`。M10-A 只解释相同 canonical semantics 下的通信编码成本，M10-B 才解释 Text baseline 对比 V3 + Prompt Compiler + Novelty Gate + Sparse Routing 的 Provider Token、时延和质量；两类结论不得混写。
+85. 2026-07-18 的 M10 单 seed 十轮真实序列 canary 只覆盖 MBPP、seed 42、C1-C4 各 10 轮，共 40 条请求，不是 240 条正式实验。结果显示 C3 额外 wire bytes 主要来自对三个 receiver 的重复 registration，而非 binary action frame 本身；C2 的 V2 JSON prompt 导致 provider prompt token 上升和质量下降。该 canary 可用于修正协议计量与报告，不得作为正式节省率或质量非劣结论。
+86. M10 V3 registry 修复后，registration 采用 dataset + seed + experiment group 级 sequence 共享 registry；capability/schema/template 每个 sequence 只握手一次，task、memory 和公共参数按 canonical hash 全局去重，receiver 仅接收短 ID 引用。Memory group reset 只重置 Memory 注入范围，不重置 Protocol Session。本地 resolve 不计入 wire bytes，unknown reference 必须为 0。
+87. M10 质量非劣统计改为逐比较项输出，不再使用全局 `quality_noninferior`。比较项固定为 C2_vs_C1、C3_vs_C1、C4_vs_C1 和 C4_vs_C3；当 paired task 数不足 30 且观察结果未失败时，状态为 `insufficient_sample`，不得因 10 个任务成功率相同而标记 true。2026-07-18 v2 canary 中 C4_vs_C1 和 C4_vs_C3 为 `false`，因此不得启动 120 条预正式实验。
 
 81. M10 作为独立实验使用 `experiments/m10_*`、`runs/m10/` 和 `reports/m10/`，不复用或重写 M9/M9.1 的正式记录、Spec、聚合产物、Bootstrap、Dashboard 或 freeze。C1-C4 共享 canonical semantic object，Protocol 解码后必须通过 semantic hash 校验。
 82. V3 将握手、能力和注册放入 control plane，将短 ID Action Frame、State Delta 和必要变化字段放入 data plane；Executor 只接收 Prompt Compiler 生成的最小语义，不接收原始协议 JSON。缺少本地 Llama 3.1-8B tokenizer 时，Token 指标必须写 `unavailable`，禁止使用 `split()` 伪装真实 Token。

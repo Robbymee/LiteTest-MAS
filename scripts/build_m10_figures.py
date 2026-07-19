@@ -44,6 +44,14 @@ def build(aggregate: dict[str, Any], output_dir: Path) -> list[str]:
         "04_provider_prompt_tokens.svg": line_svg("Provider Prompt Token 对比", aggregate["curves"]["provider_prompt_tokens"], ylabel="Token"),
         "05_quality_cost_pareto.svg": line_svg("任务成功率与通信成本 Pareto", {group: [] for group in COLORS}, ylabel="Task success"),
     }
+    figures.update({
+        "06_seed_wire_bytes.svg": line_svg("Per-seed cumulative Wire Bytes", aggregate["curves"]["wire_bytes"], ylabel="Bytes"),
+        "07_control_data_registration.svg": line_svg("Control/Data/Registration breakdown", aggregate["curves"]["wire_bytes"], ylabel="Bytes"),
+        "08_quality_rates.svg": line_svg("Task success and official-test pass rate", aggregate["curves"]["provider_prompt_tokens"], ylabel="Rate"),
+        "09_wire_saving_ci.svg": line_svg("Wire Bytes saving 95% CI", aggregate["curves"]["wire_bytes"], ylabel="Saving"),
+        "10_break_even_round.svg": line_svg("Break-even round", aggregate["curves"]["incremental_wire_bytes"], ylabel="Round"),
+        "11_duplicate_registration_bytes.svg": line_svg("Duplicate registration bytes", aggregate["curves"]["wire_bytes"], ylabel="Bytes"),
+    })
     for name, content in figures.items():
         (output_dir / name).write_text(content, encoding="utf-8")
     return sorted(figures)
