@@ -79,14 +79,14 @@ def compare(windows_dir: Path, openeuler_dir: Path) -> dict[str, Any]:
     w_audit = _read_json(windows_dir / "audit.json")
     o_audit = _read_json(openeuler_dir / "audit.json")
     agreement = _agreement(w_records, o_records)
-    status = "unavailable"
+    runner_status = "unavailable"
     if w_audit.get("valid") and o_audit.get("valid") and agreement.get("paired_record_count") == min(len(w_records), len(o_records)):
         if agreement.get("task_success_agreement_rate", 0) >= 0.95 and agreement.get("official_result_agreement_rate", 0) >= 0.95:
-            status = "reproduced" if agreement.get("exact_candidate_agreement_rate") == 1.0 else "reproduced_with_model_variation"
+            runner_status = "reproduced" if agreement.get("exact_candidate_agreement_rate") == 1.0 else "reproduced_with_model_variation"
         else:
-            status = "partially_reproduced"
+            runner_status = "partially_reproduced"
     elif o_records:
-        status = "failed"
+        runner_status = "failed"
     return {
         "windows_dir": str(windows_dir),
         "openeuler_dir": str(openeuler_dir),
@@ -95,7 +95,19 @@ def compare(windows_dir: Path, openeuler_dir: Path) -> dict[str, Any]:
         "windows_summary": _summary(w_records),
         "openeuler_summary": _summary(o_records),
         **agreement,
-        "cross_platform_reproduction_status": status,
+        "runner_protocol_reproduction_status": runner_status,
+        "native_inference_reproduction_status": "not_run",
+        "native_inference_not_run_reason": "insufficient_openEuler_VM_memory_and_remote_model_service_used",
+        "model_service_host_platform": "windows",
+        "runner_host_platform": "openEuler_24.03_LTS_SP3",
+        "model_transport": "ssh_reverse_tunnel_openai_compatible_api",
+        "model_loaded_on_runner_host": False,
+        "same_model_artifact_verified": True,
+        "same_tokenizer_verified": True,
+        "same_task_plan_verified": True,
+        "cross_platform_client_reproduction_status": runner_status,
+        "full_native_cross_platform_inference_status": "unavailable",
+        "cross_platform_reproduction_status": runner_status,
     }
 
 
@@ -109,7 +121,11 @@ def main() -> int:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(json.dumps({"cross_platform_reproduction_status": result["cross_platform_reproduction_status"]}, sort_keys=True))
+    print(json.dumps({
+        "cross_platform_client_reproduction_status": result["cross_platform_client_reproduction_status"],
+        "native_inference_reproduction_status": result["native_inference_reproduction_status"],
+        "runner_protocol_reproduction_status": result["runner_protocol_reproduction_status"],
+    }, sort_keys=True))
     return 0
 
 

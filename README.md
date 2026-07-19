@@ -1,77 +1,124 @@
-# LiteTest-MAS：轻量多智能体协作实验平台
+# LiteTest-MAS 项目说明
 
-## 项目简介
+LiteTest-MAS 是一个轻量级多角色代码任务实验平台，用于研究结构化 Agent 通信、状态增量、共享记忆和安全评测边界。
 
-LiteTest-MAS 是面向代码任务生成、测试执行与私有评测的轻量多智能体协作实验平台。系统使用 Planner、Retriever、Executor、Summarizer 等逻辑角色组织公开任务上下文，并通过结构化通信、StateVector 和 SharedMemory 研究多智能体协作中的质量、通信成本和状态复用问题。
+## 快速入口
 
-## 项目解决的问题
+- 总体架构：[docs/项目总体设计.md](docs/项目总体设计.md)
+- M10 通信效率报告：[reports/m10/M10通信效率实验报告.md](reports/m10/M10通信效率实验报告.md)
+- M10 跨平台复现报告：[reports/m10/M10跨平台复现报告.md](reports/m10/M10跨平台复现报告.md)
+- 最终技术报告：[reports/final/FINAL_TECHNICAL_REPORT.md](reports/final/FINAL_TECHNICAL_REPORT.md)
+- Claims Matrix：[reports/final/CLAIMS_MATRIX.md](reports/final/CLAIMS_MATRIX.md)
+- 复现说明：[reports/final/REPRODUCIBILITY.md](reports/final/REPRODUCIBILITY.md)
 
-项目比较 Text、Protocol、StateVector 和 SharedMemory 在固定公开代码任务上的可观测差异，同时把 private official tests、候选代码、原始响应和凭据留在 Agent 上下文与公开产物之外。
+## 5 分钟快速运行
 
-## 系统架构
-
-公开任务经由协议与引用注册表组织；Candidate Parser 处理候选实现；Private Sandbox 在隔离边界运行 official tests；公开记录只保留脱敏计量、状态和聚合结果。Agent 是逻辑职责，不表示每个角色各自调用一次 LLM。
-
-## 两条运行链
-
-1. **确定性 pytest 测试生成 Demo**：PlannerAgent → MemoryAgent → TestGenAgent → ExecutorAgent → SummarizerAgent。TestGenAgent 依据公开任务的确定性 cases 生成 pytest。
-2. **M9/M9.1 代码生成实验**：公开 MBPP/HumanEval+ 任务 → Text 或 Protocol 上下文 → 本地 LLM 生成 Python 候选实现 → Candidate Parser → Private Sandbox → official-test 聚合分析。每个任务主要进行一次候选代码生成请求。
-
-两条链共享安全边界和部分基础组件，但实验结论不相互替代。
-
-## 核心模块
-
-- `agents/`：逻辑角色与协作事件。
-- `protocol/`：Text、Protocol V1、CompactProtocol V2、能力与引用注册。
-- `state/`：StateVector V1/V2。
-- `memory/`：SharedMemory V1 与 GatedSharedMemory V2。
-- `runtime/`：编排、序列执行与执行端引用解析。
-- `experiments/`：M9/M9.1 Spec、Runner 和 Strict Verifier。
-
-## M9/M9.1 结果摘要
-
-| 实验 | 有效 freeze | 主要结果 | 边界 |
-| --- | --- | --- | --- |
-| M9 | `cc7aac0417afb6acab47baaf7449459692fa9444` | G1/G2/G3/G4 任务成功率为 0.60/0.75/0.75/0.70；G4 相对 G3 为负差异。 | 固定任务、模型与参数。 |
-| M9.1 | `c79fd4826627bf61faf5d90540a014d243a59edd` | S1/S2/S3/S4 任务成功率为 0.55/0.55/0.60/0.55；S3 最好，S4 相对 S3 为负差异。 | StateVector 压缩不构成质量因果证明。 |
-
-详细结论见[最终技术报告](reports/最终技术报告.md)、[M9.1 补充实验报告](reports/m9_1/M9.1补充实验报告.md)、[实验结果与统计分析](docs/实验结果与统计分析.md)。离线 Dashboard 由 `scripts/build_competition_dashboard.py` 从公开聚合产物构建。
-
-## 快速运行
+默认命令只运行测试、审计和公开结果重建，不会重新发送 240 条模型请求：
 
 ```bash
 python -m pip install -r requirements.txt
 python -m pytest tests -q
-python scripts/audit_competition_delivery.py --root . --allow-incomplete
+python scripts/verify_m10_public_results.py
+python scripts/audit_final_delivery.py
 ```
 
 Windows PowerShell：
 
 ```powershell
-$env:PYTHONPATH = "$PWD;$env:PYTHONPATH"
+.\scripts\reproduce_m10_windows.ps1
 ```
 
-## openEuler 部署
+openEuler Runner：
 
-部署、依赖与离线同步说明见 [openEuler 部署说明](docs/openEuler部署说明.md)。正式结果只以 openEuler 验收为准；Windows 用于开发与本地验证。
+```bash
+bash scripts/reproduce_m10_openeuler.sh
+```
 
-## 实验与报告入口
+真实 LLM 复跑需要显式传入 `--run-llm-experiment`，并提供相同模型 artifact、tokenizer 和 OpenAI-compatible 服务；脚本不会覆盖已有正式目录。
 
-- [项目总体设计](docs/项目总体设计.md)
-- [赛题需求与证据矩阵](docs/赛题需求与证据矩阵.md)
-- [实验复现说明](docs/实验复现说明.md)
-- [最终技术报告](reports/最终技术报告.md)
-- [M9.1 补充实验报告](reports/m9_1/M9.1补充实验报告.md)
-- [赛事中文文档与交付物审计报告](reports/赛事中文文档与交付物审计报告.md)
+## 架构概览
+
+系统包含 Planner、Retriever、Executor、Summarizer 等逻辑角色和结构化消息流。Agent 是逻辑职责，不表示每个角色都由独立 LLM 实例驱动。
+
+核心模块：
+
+- `agents/`：逻辑角色与协作事件。
+- `protocol/`：Text、Protocol V1、CompactProtocol V2/V3、Session Registry 与短引用。
+- `state/`：StateVector Full/Delta。
+- `memory/`：SharedMemory 与 GatedSharedMemory。
+- `runtime/`：Prompt Compiler、Safe Fallback、运行时编排。
+- `experiments/`：M9/M9.1/M10 runner、Spec 与审计入口。
+- `scripts/`：公开聚合、图表、复现和最终交付审计。
+
+## Windows 与 openEuler Runner 支持
+
+Windows 正式实验和 openEuler Runner 复现均已完成。openEuler 表述必须准确：本项目完成的是 “openEuler Runner reproduction using the same remote llama.cpp model service”。openEuler VM 没有本地加载 GGUF，因此不能写成 “Native Llama 3.1-8B inference on openEuler”。
+
+## 实验摘要
+
+M9 是原始主实验；M9.1 是更严格的公开复现实验；M10 聚焦 CompactProtocol V3 的通信效率。
+
+M10 使用固定 MBPP + HumanEval+ 20 个唯一任务、C1-C4 四组、seeds 42/43/44、temperature=0，共 240 条 Windows 正式记录，并在 openEuler 24.03-LTS-SP3 Runner 环境完成 240 条复现。
+
+| Group | Pooled Wire Bytes | Wire saving vs C1 | Provider Prompt Token | Completion Token | Task success | Official tests |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C1 Text baseline | 105282 | baseline | 11250 | 2241 | 42/60 | 93/123 |
+| C2 JSON protocol | 84264 | 19.96% | 11250 | 2241 | 42/60 | 93/123 |
+| C3 CompactProtocol V3 | 35388 | 66.39% | 11250 | 2241 | 42/60 | 93/123 |
+| C4 Safe Compiler 消融 | 35148 | 66.62% | 11250 | 2241 | 42/60 | 93/123 |
+
+Windows/openEuler Runner agreement：
+
+- Wire Bytes relative difference: `0.0`
+- Prompt Token relative difference: `0.0`
+- candidate agreement: `1.0`
+- task success agreement: `1.0`
+- official result agreement: `1.0`
+
+## M9 / M9.1 / M10 的区别
+
+- M9：原始多配置主实验，作为历史正式基线。
+- M9.1：严格公开记录、冻结 Spec、独立 verifier 和 openEuler 正式复现。
+- M10：通信效率实验，区分 M10-A 通信编码对照和 M10-B 端到端消融；不能把 Wire Bytes saving 写成模型 Token saving。
+
+## 复现命令
+
+公开结果重建：
+
+```bash
+python scripts/verify_m10_public_results.py
+python scripts/build_m10_figures.py --aggregate runs/m10/formal_cross_dataset_240_20260719/aggregate.json --output-dir reports/m10/formal-cross-dataset-figures-20260719
+python scripts/compare_m10_platform_results.py --windows-dir runs/m10/formal_cross_dataset_240_20260719 --openeuler-dir runs/m10/openeuler_formal_cross_dataset_240_20260720 --output runs/m10/cross_platform_comparison_20260720.json
+```
+
+真实模型复跑见 [reports/final/REPRODUCIBILITY.md](reports/final/REPRODUCIBILITY.md)。
 
 ## 安全边界
 
-private tests、candidate code、raw response、canonical solution、private traceback、凭据和个人绝对路径不进入公开文档、Dashboard 或 Agent 上下文。详见[安全沙箱与私有评测](docs/安全沙箱与私有评测.md)。
+private tests、candidate code、raw response、canonical solution、private traceback、凭据、用户名和本地绝对路径不得进入 Agent Prompt、公开记录、Dashboard 或报告。公开产物只保留脱敏指标、哈希、聚合结果和审计状态。
 
-## 当前限制
+## 已知限制
 
-Protocol V2 尚未证明降低同口径 Agent 通信 Token 或字符。Memory V2 有真实 query、hit、accept、abstain 和 reuse 记录，但没有质量提升证据。Memory 注入 Token 是 `whitespace_v1` 估算值，不应与 Provider 返回的 prompt token 直接比较。
+- 三个 seed 在 temperature=0 下是确定性技术复现，不是三个独立随机样本。
+- C4 当前不声明稳定节省 Provider Prompt Token。
+- StateVector 和 Memory 的通信字节被独立计量，但未证明单独提升总体质量。
+- openEuler VM 未本机加载 Llama 3.1-8B GGUF；本机推理需更高内存环境。
+- 当前结论只覆盖固定任务、固定模型 artifact 和固定推理设置。
 
-## 比赛交付物导航
+## 目录结构
 
-根目录保留演示 PPT、视频和源代码；设计、部署、复现、结果、审计与报告入口均列于本 README。真实签署的参赛承诺书仍须由参赛主体提供，不能用占位文件替代。
+```text
+agents/        逻辑角色
+protocol/      CompactProtocol 与 registry
+state/         StateVector
+memory/        SharedMemory / GatedSharedMemory
+runtime/       Prompt 编译和运行时
+experiments/   M9/M9.1/M10 runner 和 Spec
+scripts/       审计、聚合、复现脚本
+reports/       技术报告和实验报告
+release/       最终公开 manifest 与审计摘要
+```
+
+## 许可证
+
+参见仓库中的许可证文件；第三方数据集、模型和工具遵循各自许可证与使用政策。

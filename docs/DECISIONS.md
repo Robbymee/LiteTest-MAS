@@ -162,3 +162,8 @@ Markdown 合规不等于最终赛事交付完成。严格审计在真实承诺�
 89. M10 openEuler 复现固定使用 formal freeze `87258a0841bce3eb10e0feea71412ac37d91710d` 和 source tree hash `fcdef8780279fae9a4ca1736926d6843e967cfef`。openEuler runner、Tokenizer、Parser、Sandbox、official evaluator、协议计量和公开聚合均在 openEuler 24.03-LTS-SP3 VM 中执行；模型服务使用同一 Windows-hosted llama.cpp GGUF，并通过 SSH reverse tunnel 暴露为 openEuler 的 `127.0.0.1:8000`。因此该复现可证明 openEuler runner 与协议/评测跨平台一致，但不得表述为 openEuler 本机加载模型权重。
 
 90. M10 openEuler O1/O2 门控均通过后才启动 240 条正式复现。正式 openEuler 结果与 Windows 在 wire bytes、Provider Prompt/Completion Token、candidate SHA、task success 和 official-test pass count 上完全一致，`cross_platform_reproduction_status=reproduced`。最终可声明结论限定为固定任务、固定模型 artifact、固定 temperature=0 推理设置下 CompactProtocol V3 显著降低 Agent 间 Wire Bytes 且观察质量与 Text baseline 相同；不得外推到所有 Agent 系统或所有代码任务。
+91. M10 最终交付固化阶段只允许整理公开证据、报告、Manifest、复现脚本和审计结果，不允许修改 M10 formal freeze 核心实验代码、不允许重跑 240 条正式实验、不允许覆盖 Windows/openEuler 正式目录，也不允许触碰 M9/M9.1 冻结数据、Spec、Dashboard 或标签。
+
+92. M10 跨平台复现状态必须拆分为 Runner/协议栈复现和本机模型推理复现两个维度。本次记录为 `runner_protocol_reproduction_status=reproduced`、`native_inference_reproduction_status=not_run`、`cross_platform_client_reproduction_status=reproduced`、`full_native_cross_platform_inference_status=unavailable`。`native_inference_not_run_reason` 固定为 `insufficient_openEuler_VM_memory_and_remote_model_service_used`；报告可声明 openEuler Runner 复现协议、通信计量、Prompt、候选输出和评测结果，但不得声明 openEuler VM 本机加载或部署了 Llama 3.1-8B GGUF。
+
+93. 最终 Claims Matrix 限定所有结论的允许和禁止表述：C3 只能声明在固定 20 个代码任务、固定模型 artifact 和 temperature=0 设置下 pooled Wire Bytes 降低 66.39%；C4 只能声明保持完整 Prompt 语义后 Wire Bytes 降低 66.62% 且观察质量一致；质量结论限于本次固定任务配对差值为 0；三个 seed 是确定性技术复现，不是独立随机样本；StateVector/Memory 只证明通信字节被独立计量，不证明单独提升总体质量。

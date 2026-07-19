@@ -454,3 +454,10 @@ openEuler pooled 指标与 Windows 完全一致：C1 `105282` wire bytes、C2 `8
 当前可作为最终比赛报告结论：CompactProtocol V3 在 Windows 与 openEuler 24.03-LTS-SP3 的固定任务、固定模型 artifact 和固定推理设置下，均显著降低 Agent 间 Wire Bytes，并在本次评测任务上保持与 Text baseline 相同的观察质量。仍不得声明三 seed 是独立随机样本、C4 稳定节省 Provider Prompt Token、StateVector 或 Memory 单独提升质量，或约 66% saving 可泛化到所有 Agent 系统。
 
 唯一下一步：整理最终交付包时只引用本次 Windows 与 openEuler 的公开 aggregate、audit、comparison 和报告，不纳入 `_v1` 作废诊断目录。
+## M10 最终交付固化（2026-07-19）
+
+本阶段不新增算法实验、不重跑 240 条正式实验，只对 M10 Windows 正式结果与 openEuler Runner 复现结果进行公开交付固化、证据 Manifest、Claims Matrix、复现文档和最终审计整理。当前 M10 formal freeze 仍为 `87258a0841bce3eb10e0feea71412ac37d91710d`，Windows result commit 为 `166c9757be9ebcf909654d2fc5f36d598a52f7e8`，本阶段未修改 M9/M9.1 冻结数据、Spec、结果、Dashboard 或标签。
+
+跨平台状态口径已拆分：`runner_protocol_reproduction_status=reproduced`，`native_inference_reproduction_status=not_run`，`cross_platform_client_reproduction_status=reproduced`，`full_native_cross_platform_inference_status=unavailable`。原因是 openEuler 24.03-LTS-SP3 Hyper-V VM 作为 Runner 执行协议栈、Parser、Sandbox、Evaluator 和公开聚合，但模型推理服务通过 SSH reverse tunnel 调用 Windows-hosted llama.cpp OpenAI-compatible API；openEuler VM 未本机加载 GGUF。最终报告必须写作 openEuler Runner/协议栈复现，不得写作 openEuler 本机 Llama 3.1-8B 推理部署。
+
+新增最终交付材料位于 `reports/final/`、`release/m10_final_public_manifest.json`、`release/m10_final_checksums.txt`，并新增默认不触发模型调用的复现/校验脚本。PPTX 检查显示现有 `LiteTest-MAS赛事演示.pptx` 为 10 页，但内容仍以 M9/M9.1 为主，未覆盖最新 M10 正式数值和 openEuler Runner 表述；MP4 检查显示 `LiteTest-MAS演示视频.mp4` 为 1280x720、10 fps、44.5 秒且无音轨标记，不能作为最终有声讲解视频。承诺书仍需真实参赛主体提供和签署；若缺失，最终交付审计保持 `valid=false`。
