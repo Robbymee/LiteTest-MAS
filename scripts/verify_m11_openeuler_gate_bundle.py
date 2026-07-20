@@ -6,7 +6,7 @@ import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "release/private/m11_openeuler_gate_bundle_v2_20260720.tar.gz"
+ARCHIVE = ROOT / "release/private/m11_openeuler_gate_bundle_v3_20260720.tar.gz"
 
 
 def sha(path: Path) -> str:
@@ -22,7 +22,7 @@ def main() -> int:
     with tarfile.open(ARCHIVE, "r:gz") as tf:
         names = tf.getnames()
         top = {n.split("/", 1)[0] for n in names if n}
-        if top != {"m11_openeuler_gate_bundle_v2"}:
+        if top != {"m11_openeuler_gate_bundle_v3"}:
             errors.append(f"top_level={sorted(top)}")
         for m in tf.getmembers():
             if m.name.startswith("/") or ".." in Path(m.name).parts or m.issym() or m.islnk():
@@ -30,10 +30,11 @@ def main() -> int:
             if "win_amd64" in m.name or "win32" in m.name or "macosx" in m.name:
                 errors.append(f"non_linux_wheel:{m.name}")
     with tarfile.open(ARCHIVE, "r:gz") as tf:
-        tf.extractall(ROOT / "release/private/m11_v2_verify_tmp")
-    bundle = ROOT / "release/private/m11_v2_verify_tmp/m11_openeuler_gate_bundle_v2"
+        tf.extractall(ROOT / "release/private/m11_v3_verify_tmp")
+    bundle = ROOT / "release/private/m11_v3_verify_tmp/m11_openeuler_gate_bundle_v3"
     required = ["run_openeuler_gate.sh", "MANIFEST.json", "CHECKSUMS.sha256", "SOURCE_COMMIT", "SOURCE_TREE",
-                "source", "wheels", "requirements/m11-openeuler-lock.txt"]
+                "source", "source_tracked_files.txt", "source_checksums.sha256",
+                "wheels", "requirements/m11-openeuler-lock.txt"]
     for rel in required:
         if not (bundle / rel).exists():
             errors.append(f"missing:{rel}")
@@ -45,6 +46,10 @@ def main() -> int:
         text = (bundle / "run_openeuler_gate.sh").read_text(encoding="utf-8")
         if "\npython " in text or "\npip " in text:
             errors.append("bare_python_or_pip")
+        if not (bundle / "source/tests/m11").is_dir():
+            errors.append("missing:source/tests/m11")
+        if not list((bundle / "source/tests/m11").glob("test_*.py")):
+            errors.append("empty:source/tests/m11")
     print(json.dumps({"valid": not errors, "errors": errors}, indent=2))
     return 0 if not errors else 1
 

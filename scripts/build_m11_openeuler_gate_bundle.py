@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import shutil
 import subprocess
@@ -10,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "release" / "private"
-STAGE_NAME = "m11_openeuler_gate_bundle_v2"
+STAGE_NAME = "m11_openeuler_gate_bundle_v3"
 ARCHIVE = OUT_DIR / f"{STAGE_NAME}_20260720.tar.gz"
 
 
@@ -36,12 +37,26 @@ def main() -> int:
         bundle = parent / STAGE_NAME
         bundle.mkdir()
         # A complete tracked snapshot, independent of .git on the target.
-        archive = subprocess.Popen(["git", "archive", "--format=tar", commit], cwd=ROOT, stdout=subprocess.PIPE)
-        assert archive.stdout is not None
-        with tarfile.open(fileobj=archive.stdout, mode="r|") as tf:
-            tf.extractall(bundle / "source")
-        if archive.wait() != 0:
-            raise RuntimeError("git archive failed")
+        archive_bytes = subprocess.check_output(
+            ["git", "archive", "--format=tar", "--prefix=source/", commit], cwd=ROOT
+        )
+        with tarfile.open(fileobj=io.BytesIO(archive_bytes), mode="r:") as tf:
+            tf.extractall(bundle)
+        expected_raw = subprocess.check_output(
+            ["git", "-c", "core.quotepath=false", "ls-tree", "-r", "-z", "--name-only", commit],
+            cwd=ROOT,
+        )
+        expected = [p.decode("utf-8") for p in expected_raw.split(b"\0") if p]
+        write(bundle / "source_tracked_files.txt", "\n".join(expected) + "\n")
+        source_files = sorted(
+            p.relative_to(bundle / "source").as_posix()
+            for p in (bundle / "source").rglob("*") if p.is_file()
+        )
+        if sorted(expected) != source_files:
+            missing = sorted(set(expected) - set(source_files))
+            raise RuntimeError(f"source snapshot mismatch; missing={missing[:5]}")
+        write(bundle / "source_checksums.sha256",
+              "\n".join(f"{digest(bundle/'source'/rel)}  {rel}" for rel in source_files) + "\n")
         write(bundle / "SOURCE_COMMIT", commit + "\n")
         write(bundle / "SOURCE_TREE", tree + "\n")
         req = "cbor2==5.6.5\npytest==9.0.3\n"
@@ -92,14 +107,33 @@ mkdir -p "$BUNDLE_ROOT/.runtime_site"
 "$PYTHON_BIN" -m pip install --no-index --find-links "$BUNDLE_ROOT/wheels" --target "$BUNDLE_ROOT/.runtime_site" -r "$BUNDLE_ROOT/requirements/m11-openeuler-lock.txt"
 "$PYTHON_BIN" -c "import cbor2,pytest; print('cbor2',getattr(cbor2,'__version__','5.6.5')); print('pytest',pytest.__version__)" | tee "$OUTPUT_ROOT/dependencies.txt"
 "$PYTHON_BIN" -c "import json,platform,sys; print(json.dumps({'os':platform.system(),'release':platform.release(),'machine':platform.machine(),'python':sys.version}, indent=2))" > "$OUTPUT_ROOT/os_manifest.json"
-printf '{"valid":true,"source_commit":"%s","source_tree":"%s"}\n' "$(tr -d '\n' < SOURCE_COMMIT)" "$(tr -d '\n' < SOURCE_TREE)" > "$OUTPUT_ROOT/preflight.json"
+if [ ! -d "$SOURCE_ROOT/tests/m11" ] || ! find "$SOURCE_ROOT/tests/m11" -name 'test_*.py' -print -quit | grep -q .; then
+  printf '{"valid":false,"exit_code":4,"blocker":"missing_tests_m11"}\n' > "$OUTPUT_ROOT/preflight.json"
+  exit 4
+fi
+set +e
+"$PYTHON_BIN" -m pytest --collect-only -q "$SOURCE_ROOT/tests/m11" > "$OUTPUT_ROOT/collect_m11.txt" 2>&1
+COLLECT_RC=$?
+set -e
+if [ "$COLLECT_RC" -ne 0 ]; then
+  printf '{"valid":false,"exit_code":%s,"blocker":"pytest_collect_only_failed"}\n' "$COLLECT_RC" > "$OUTPUT_ROOT/preflight.json"
+  exit "$COLLECT_RC"
+fi
+COLLECT_COUNT=$(grep -Eo '[0-9]+ tests? collected' "$OUTPUT_ROOT/collect_m11.txt" | awk '{print $1}' | tail -n 1)
+if [ -z "$COLLECT_COUNT" ] || [ "$COLLECT_COUNT" -le 0 ]; then
+  printf '{"valid":false,"exit_code":4,"blocker":"pytest_collect_count_zero"}\n' > "$OUTPUT_ROOT/preflight.json"
+  exit 4
+fi
+printf '{"valid":true,"source_commit":"%s","source_tree":"%s","collected_m11":%s}\n' "$(tr -d '\n' < SOURCE_COMMIT)" "$(tr -d '\n' < SOURCE_TREE)" "$COLLECT_COUNT" > "$OUTPUT_ROOT/preflight.json"
+cd "$SOURCE_ROOT"
 "$PYTHON_BIN" -m pytest tests/m11 -q | tee "$OUTPUT_ROOT/pytest_m11.txt"
 "$PYTHON_BIN" -m pytest tests -q | tee "$OUTPUT_ROOT/pytest_all.txt"
 '''
         write(bundle / "run_openeuler_gate.sh", run)
         (bundle / "run_openeuler_gate.sh").chmod(0o755)
-        write(bundle / "README.md", f"# M11 openEuler V2 Offline Gate\n\nSOURCE_COMMIT={commit}\n")
+        write(bundle / "README.md", f"# M11 openEuler V3 Offline Gate\n\nSOURCE_COMMIT={commit}\n")
         manifest = {"bundle_name": STAGE_NAME, "source_commit": commit, "source_tree": tree,
+                    "expected_tracked_count": len(expected), "actual_source_count": len(source_files),
                     "codec": {"name": "canonical_cbor", "library": "cbor2", "version": "5.6.5"},
                     "python_entrypoint": "python3", "top_level": STAGE_NAME}
         write(bundle / "MANIFEST.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
