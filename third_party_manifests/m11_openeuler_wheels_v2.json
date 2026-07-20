@@ -1,0 +1,13 @@
+{
+  "platform": "manylinux_2_17_x86_64",
+  "python": "cp311",
+  "packages": [
+    {"filename": "cbor2-5.6.5-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", "package": "cbor2", "version": "5.6.5"},
+    {"filename": "pytest-9.0.3-py3-none-any.whl", "package": "pytest", "version": "9.0.3"},
+    {"filename": "pluggy-1.6.0-py3-none-any.whl", "package": "pluggy", "version": "1.6.0"},
+    {"filename": "iniconfig-2.3.0-py3-none-any.whl", "package": "iniconfig", "version": "2.3.0"},
+    {"filename": "packaging-26.2-py3-none-any.whl", "package": "packaging", "version": "26.2"},
+    {"filename": "pygments-2.20.0-py3-none-any.whl", "package": "pygments", "version": "2.20.0"},
+    {"filename": "colorama-0.4.6-py2.py3-none-any.whl", "package": "colorama", "version": "0.4.6"}
+  ]
+}

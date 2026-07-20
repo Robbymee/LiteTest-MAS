@@ -1,33 +1,52 @@
 from __future__ import annotations
 
 import hashlib
-import sys
+import json
+import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BUNDLE = ROOT / "release" / "private" / "m11_openeuler_gate_bundle"
+ARCHIVE = ROOT / "release/private/m11_openeuler_gate_bundle_v2_20260720.tar.gz"
 
 
-def sha256(path: Path) -> str:
+def sha(path: Path) -> str:
     h = hashlib.sha256()
-    h.update(path.read_bytes())
+    with path.open("rb") as f:
+        for b in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(b)
     return h.hexdigest()
 
 
 def main() -> int:
-    checks = BUNDLE / "checksums.txt"
-    if not checks.exists():
-        print("missing checksums.txt")
-        return 1
-    ok = True
-    for line in checks.read_text(encoding="utf-8").splitlines():
-        expected, rel = line.split("  ", 1)
-        actual = sha256(BUNDLE / rel)
-        if actual != expected:
-            print(f"mismatch {rel}")
-            ok = False
-    print("valid=true" if ok else "valid=false")
-    return 0 if ok else 1
+    errors = []
+    with tarfile.open(ARCHIVE, "r:gz") as tf:
+        names = tf.getnames()
+        top = {n.split("/", 1)[0] for n in names if n}
+        if top != {"m11_openeuler_gate_bundle_v2"}:
+            errors.append(f"top_level={sorted(top)}")
+        for m in tf.getmembers():
+            if m.name.startswith("/") or ".." in Path(m.name).parts or m.issym() or m.islnk():
+                errors.append(f"unsafe:{m.name}")
+            if "win_amd64" in m.name or "win32" in m.name or "macosx" in m.name:
+                errors.append(f"non_linux_wheel:{m.name}")
+    with tarfile.open(ARCHIVE, "r:gz") as tf:
+        tf.extractall(ROOT / "release/private/m11_v2_verify_tmp")
+    bundle = ROOT / "release/private/m11_v2_verify_tmp/m11_openeuler_gate_bundle_v2"
+    required = ["run_openeuler_gate.sh", "MANIFEST.json", "CHECKSUMS.sha256", "SOURCE_COMMIT", "SOURCE_TREE",
+                "source", "wheels", "requirements/m11-openeuler-lock.txt"]
+    for rel in required:
+        if not (bundle / rel).exists():
+            errors.append(f"missing:{rel}")
+    if bundle.exists():
+        for line in (bundle / "CHECKSUMS.sha256").read_text(encoding="utf-8").splitlines():
+            expected, rel = line.split("  ", 1)
+            if sha(bundle / rel) != expected:
+                errors.append(f"checksum:{rel}")
+        text = (bundle / "run_openeuler_gate.sh").read_text(encoding="utf-8")
+        if "\npython " in text or "\npip " in text:
+            errors.append("bare_python_or_pip")
+    print(json.dumps({"valid": not errors, "errors": errors}, indent=2))
+    return 0 if not errors else 1
 
 
 if __name__ == "__main__":

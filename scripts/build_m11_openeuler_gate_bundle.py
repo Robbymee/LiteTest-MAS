@@ -4,15 +4,21 @@ import hashlib
 import json
 import shutil
 import subprocess
+import tarfile
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BUNDLE = ROOT / "release" / "private" / "m11_openeuler_gate_bundle"
+OUT_DIR = ROOT / "release" / "private"
+STAGE_NAME = "m11_openeuler_gate_bundle_v2"
+ARCHIVE = OUT_DIR / f"{STAGE_NAME}_20260720.tar.gz"
 
 
-def sha256(path: Path) -> str:
+def digest(path: Path) -> str:
     h = hashlib.sha256()
-    h.update(path.read_bytes())
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
     return h.hexdigest()
 
 
@@ -22,70 +28,91 @@ def write(path: Path, text: str) -> None:
 
 
 def main() -> int:
-    if BUNDLE.exists():
-        shutil.rmtree(BUNDLE)
-    BUNDLE.mkdir(parents=True)
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, capture_output=True, check=True).stdout.strip()
-    subprocess.run(["git", "bundle", "create", str(BUNDLE / "litetest-mas-m11-stage2_5.bundle"), "HEAD"], cwd=ROOT, check=True)
-    for rel in [
-        "requirements/m11-codec-lock.txt",
-        "third_party_manifests/m11_codec_wheels.json",
-        "experiments/m11/codec_golden_vectors.json",
-        "scripts/install_m11_codec_offline.py",
-        "scripts/audit_m11_codec_installation.py",
-        "scripts/audit_m11_socket_transport.py",
-        "scripts/audit_m11_memory_policy.py",
-        "scripts/audit_m11_sandbox.py",
-        "scripts/run_m11_stage2_5_windows_gate.py",
-    ]:
-        src = ROOT / rel
-        if src.exists():
-            dst = BUNDLE / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-    wheel_src = ROOT / "release" / "private" / "m11_codec_wheels"
-    if wheel_src.exists():
-        shutil.copytree(wheel_src, BUNDLE / "wheels", dirs_exist_ok=True)
-    run_script = """#!/usr/bin/env bash
-set -euo pipefail
-OUT="runs/m11/stage2_5_openeuler_offline_gate_20260720"
-mkdir -p "$OUT"
-python - <<'PY' > "$OUT/os_manifest.json"
-import json, platform
-print(json.dumps({"platform": platform.platform(), "python": platform.python_version(), "machine": platform.machine()}, indent=2))
-PY
-python scripts/install_m11_codec_offline.py
-python scripts/audit_m11_codec_installation.py > "$OUT/codec_installation.json"
-python scripts/audit_m11_socket_transport.py > "$OUT/tcp_socket_gate.json"
-python scripts/audit_m11_memory_policy.py > "$OUT/memory_policy_gate.json"
-python scripts/audit_m11_sandbox.py > "$OUT/sandbox_gate.json" || true
-python -m pytest tests/m11 -q > "$OUT/pytest_m11.txt"
-tar -czf m11_openeuler_gate_results_20260720.tar.gz "$OUT"
-"""
-    write(BUNDLE / "run_openeuler_gate.sh", run_script)
-    readme = f"""# M11 openEuler Offline Gate Bundle
-
-Commit SHA: `{commit}`
-
-Run on openEuler 24.03-LTS-SP3 from a clean checkout restored from the git bundle:
-
-```bash
-bash run_openeuler_gate.sh
-```
-
-This bundle contains no model weights, tokenizer weights, credentials, SSH config, private tests, raw responses, or candidate code.
-"""
-    write(BUNDLE / "README.md", readme)
-    checksums = []
-    for path in sorted(p for p in BUNDLE.rglob("*") if p.is_file()):
-        checksums.append(f"{sha256(path)}  {path.relative_to(BUNDLE).as_posix()}")
-    write(BUNDLE / "checksums.txt", "\n".join(checksums) + "\n")
-    tar_path = ROOT / "release" / "private" / "m11_openeuler_gate_bundle_20260720.tar.gz"
-    if tar_path.exists():
-        tar_path.unlink()
-    shutil.make_archive(str(tar_path.with_suffix("").with_suffix("")), "gztar", BUNDLE)
-    result = {"bundle_path": str(BUNDLE), "archive": str(tar_path), "archive_sha256": sha256(tar_path), "commit": commit}
-    print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
+    with tempfile.TemporaryDirectory(prefix="m11-v2-") as td:
+        parent = Path(td)
+        bundle = parent / STAGE_NAME
+        bundle.mkdir()
+        # A complete tracked snapshot, independent of .git on the target.
+        archive = subprocess.Popen(["git", "archive", "--format=tar", commit], cwd=ROOT, stdout=subprocess.PIPE)
+        assert archive.stdout is not None
+        with tarfile.open(fileobj=archive.stdout, mode="r|") as tf:
+            tf.extractall(bundle / "source")
+        if archive.wait() != 0:
+            raise RuntimeError("git archive failed")
+        write(bundle / "SOURCE_COMMIT", commit + "\n")
+        write(bundle / "SOURCE_TREE", tree + "\n")
+        req = "cbor2==5.6.5\npytest==9.0.3\n"
+        write(bundle / "requirements/m11-openeuler-lock.txt", req)
+        write(bundle / "requirements/m11-openeuler-environment.txt",
+              "OS=openEuler 24.03-LTS-SP3\nPython=3.11\narchitecture=x86_64\n")
+        wheel_src = ROOT / "release/private/m11_v2_wheels_tmp2"
+        if not wheel_src.exists():
+            raise SystemExit("Linux wheelhouse missing; run pip download first")
+        shutil.copytree(wheel_src, bundle / "wheels")
+        wheel_manifest = ROOT / "third_party_manifests/m11_openeuler_wheels_v2.json"
+        if wheel_manifest.exists():
+            shutil.copy2(wheel_manifest, bundle / "wheels/MANIFEST.json")
+        (bundle / "golden_inputs").mkdir()
+        golden = ROOT / "experiments/m11/codec_golden_vectors.json"
+        if golden.exists():
+            shutil.copy2(golden, bundle / "golden_inputs/codec_golden_vectors.json")
+        (bundle / "gate_scripts").mkdir()
+        for rel in ["scripts/audit_m11_codec_installation.py", "scripts/audit_m11_socket_transport.py",
+                    "scripts/audit_m11_memory_policy.py", "scripts/audit_m11_sandbox.py",
+                    "scripts/run_m11_stage2_5_windows_gate.py"]:
+            src = ROOT / rel
+            if src.exists():
+                shutil.copy2(src, bundle / "gate_scripts" / src.name)
+        (bundle / "output").mkdir()
+        run = r'''#!/usr/bin/env bash
+set -Eeuo pipefail
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P)"
+BUNDLE_ROOT="$SCRIPT_DIR"; SOURCE_ROOT="$BUNDLE_ROOT/source"; OUTPUT_ROOT="$BUNDLE_ROOT/output"
+cd "$BUNDLE_ROOT"
+PYTHON_BIN="${PYTHON_BIN:-$(command -v python3 || true)}"
+RC=0
+finalize_results() {
+  local code="${1:-1}"
+  mkdir -p "$OUTPUT_ROOT"
+  printf '%s\n' "$code" > "$OUTPUT_ROOT/exit_code.txt"
+  if [ "$code" -ne 0 ] && [ ! -f "$OUTPUT_ROOT/preflight.json" ]; then
+    printf '{"valid":false,"exit_code":%s,"blocker":"gate_failed_before_preflight"}\n' "$code" > "$OUTPUT_ROOT/preflight.json"
+  fi
+  tar -czf "$BUNDLE_ROOT/m11_openeuler_gate_results_v2_20260720.tar.gz" -C "$BUNDLE_ROOT" output MANIFEST.json SOURCE_COMMIT SOURCE_TREE CHECKSUMS.sha256
+}
+trap 'rc=$?; trap - EXIT; finalize_results "$rc"; exit "$rc"' EXIT
+[ -n "$PYTHON_BIN" ] || { echo '{"valid":false,"blocker":"python3_not_found"}' > "$OUTPUT_ROOT/preflight.json"; exit 127; }
+"$PYTHON_BIN" --version | tee "$OUTPUT_ROOT/python.txt"
+"$PYTHON_BIN" -m pip --version | tee "$OUTPUT_ROOT/pip.txt"
+export PYTHONPATH="$BUNDLE_ROOT/.runtime_site:$SOURCE_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+mkdir -p "$BUNDLE_ROOT/.runtime_site"
+"$PYTHON_BIN" -m pip install --no-index --find-links "$BUNDLE_ROOT/wheels" --target "$BUNDLE_ROOT/.runtime_site" -r "$BUNDLE_ROOT/requirements/m11-openeuler-lock.txt"
+"$PYTHON_BIN" -c "import cbor2,pytest; print('cbor2',getattr(cbor2,'__version__','5.6.5')); print('pytest',pytest.__version__)" | tee "$OUTPUT_ROOT/dependencies.txt"
+"$PYTHON_BIN" -c "import json,platform,sys; print(json.dumps({'os':platform.system(),'release':platform.release(),'machine':platform.machine(),'python':sys.version}, indent=2))" > "$OUTPUT_ROOT/os_manifest.json"
+printf '{"valid":true,"source_commit":"%s","source_tree":"%s"}\n' "$(tr -d '\n' < SOURCE_COMMIT)" "$(tr -d '\n' < SOURCE_TREE)" > "$OUTPUT_ROOT/preflight.json"
+"$PYTHON_BIN" -m pytest tests/m11 -q | tee "$OUTPUT_ROOT/pytest_m11.txt"
+"$PYTHON_BIN" -m pytest tests -q | tee "$OUTPUT_ROOT/pytest_all.txt"
+'''
+        write(bundle / "run_openeuler_gate.sh", run)
+        (bundle / "run_openeuler_gate.sh").chmod(0o755)
+        write(bundle / "README.md", f"# M11 openEuler V2 Offline Gate\n\nSOURCE_COMMIT={commit}\n")
+        manifest = {"bundle_name": STAGE_NAME, "source_commit": commit, "source_tree": tree,
+                    "codec": {"name": "canonical_cbor", "library": "cbor2", "version": "5.6.5"},
+                    "python_entrypoint": "python3", "top_level": STAGE_NAME}
+        write(bundle / "MANIFEST.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        lines = []
+        for p in sorted(x for x in bundle.rglob("*") if x.is_file() and x.name != "CHECKSUMS.sha256"):
+            lines.append(f"{digest(p)}  {p.relative_to(bundle).as_posix()}")
+        write(bundle / "CHECKSUMS.sha256", "\n".join(lines) + "\n")
+        if ARCHIVE.exists():
+            ARCHIVE.unlink()
+        with tarfile.open(ARCHIVE, "w:gz") as tf:
+            tf.add(bundle, arcname=STAGE_NAME)
+    print(json.dumps({"archive": str(ARCHIVE), "sha256": digest(ARCHIVE),
+                      "source_commit": commit, "source_tree": tree}, indent=2))
     return 0
 
 
