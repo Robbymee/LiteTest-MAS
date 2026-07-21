@@ -1,5 +1,11 @@
 # Status
 
+## M11 openEuler Gate V6 ACK evidence repair（2026-07-21）
+
+V5 openEuler Gate 的 Stage 3 独立复核发现 `evidence/tcp.json` 中 `ack_count=0`，因此 V5 不再具备 Stage 3 准入资格。本阶段只修复应用层 ACK 证据：新增真实 AF_INET 应用层 ACK gate，覆盖正常 ACK、ACK timeout retry 和 reconnect resend，并新增 verifier 拒绝 `ack_count=0`、缺失 ACK、伪造 verified status、ACK/data 字节不一致等情况。
+
+本阶段不进入 Stage 3，不创建 Freeze Candidate，不运行 Real Canary，不运行正式 10-task 实验，不修改任务集合、阈值、seed、temperature、评价口径、历史测试或 M9/M9.1/M10 freeze。
+
 ## M10 MBPP 三 seed 预正式实验完成（2026-07-19）
 
 已在本地 checkpoint freeze `72bb166e901b129875384413df0e43c53c6daafc` 上完成 M10 MBPP 三 seed 预正式实验。source tree hash 为 `2a60185129613572c6f6cc541697844a666b64e6`，分支为 `experiment/m10-compact-protocol-v3`。本阶段未运行 HumanEval+，未运行 240 条正式实验，未 push，未合并 main，未修改 M9/M9.1 冻结数据、Spec、报告、Dashboard 或标签。

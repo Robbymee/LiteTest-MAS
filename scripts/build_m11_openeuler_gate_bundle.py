@@ -14,9 +14,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.build_m11_portable_git_context import PROTECTED_REVISIONS, PROTECTED_TAGS, build_context
 OUT_DIR = ROOT / "release" / "private"
-STAGE_NAME = "m11_openeuler_gate_bundle_v5"
+STAGE_NAME = "m11_openeuler_gate_bundle_v6"
 ARCHIVE = OUT_DIR / f"{STAGE_NAME}_20260721.tar.gz"
-BUILD_DIR = ROOT / "runs" / "m11" / "stage2_5_openeuler_v5_build_20260721"
+BUILD_DIR = ROOT / "runs" / "m11" / "stage2_5_openeuler_v6_build_20260721"
+V5_TCP_EVIDENCE = Path(
+    "H:/OA/LiteTest-MAS-worktrees/m11-stage3-freeze-20260721/runs/m11/stage3_ingestion_20260721/v5_result_extracted/evidence/tcp.json"
+)
 FOUR_NODES = [
     "tests/test_competition_delivery_audit.py::test_repository_audit_reports_real_gaps_and_preserves_protected_revisions",
     "tests/test_competition_delivery_audit.py::test_audit_cli_supports_incomplete_acceptance",
@@ -83,7 +86,7 @@ finalize_results() {{
   if [ "$code" -ne 0 ] && [ ! -f "$OUTPUT_ROOT/preflight.json" ]; then
     printf '{{"valid":false,"exit_code":%s,"blocker":"gate_failed_before_preflight"}}\\n' "$code" > "$OUTPUT_ROOT/preflight.json"
   fi
-  tar -czf "$BUNDLE_ROOT/m11_openeuler_gate_results_v5_20260721.tar.gz" -C "$BUNDLE_ROOT" output evidence MANIFEST.json SOURCE_COMMIT SOURCE_TREE CHECKSUMS.sha256 source_extra_files.json
+  tar -czf "$BUNDLE_ROOT/m11_openeuler_gate_results_v6_20260721.tar.gz" -C "$BUNDLE_ROOT" output evidence MANIFEST.json SOURCE_COMMIT SOURCE_TREE CHECKSUMS.sha256 source_extra_files.json negative_inputs
 }}
 trap 'rc=$?; trap - EXIT; finalize_results "$rc"; exit "$rc"' EXIT
 [ -n "$PYTHON_BIN" ] || {{ echo '{{"valid":false,"blocker":"python3_not_found"}}' > "$OUTPUT_ROOT/preflight.json"; exit 127; }}
@@ -139,7 +142,8 @@ fi
 COLLECT_COUNT=$(grep -Eo '[0-9]+ tests? collected' "$OUTPUT_ROOT/collect_m11.txt" | awk '{{print $1}}' | tail -n 1)
 printf '{{"valid":true,"source_commit":"%s","source_tree":"%s","collected_m11":%s,"collect_all_success":true,"processed_dataset_present":true,"git_context_valid":true}}\\n' "$HEAD_EXPECTED" "$TREE_EXPECTED" "${{COLLECT_COUNT:-0}}" > "$OUTPUT_ROOT/preflight.json"
 "$PYTHON_BIN" -m pytest -q {nodes} | tee "$OUTPUT_ROOT/pytest_four_nodes.txt"
-"$PYTHON_BIN" scripts/run_m11_openeuler_v4_evidence.py "$EVIDENCE_ROOT" | tee "$OUTPUT_ROOT/evidence_runner.txt"
+"$PYTHON_BIN" scripts/run_m11_openeuler_v6_evidence.py "$EVIDENCE_ROOT" "$BUNDLE_ROOT/negative_inputs/v5_tcp.json" | tee "$OUTPUT_ROOT/evidence_runner.txt"
+"$PYTHON_BIN" scripts/verify_m11_tcp_ack_evidence.py "$EVIDENCE_ROOT/tcp.json" | tee "$OUTPUT_ROOT/tcp_ack_verifier.txt"
 "$PYTHON_BIN" -m pytest tests/m11 -q | tee "$OUTPUT_ROOT/pytest_m11.txt"
 "$PYTHON_BIN" -m pytest tests -q | tee "$OUTPUT_ROOT/pytest_all.txt"
 '''
@@ -150,9 +154,9 @@ def main() -> int:
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     commit = git(["rev-parse", "HEAD"])
     tree = git(["rev-parse", "HEAD^{tree}"])
-    status = git(["status", "--short"])
+    status = git(["status", "--short", "--untracked-files=no"])
     if status:
-        raise SystemExit(f"V5 bundle build requires clean source worktree; status={status}")
+        raise SystemExit(f"V6 bundle build requires clean tracked source worktree; status={status}")
     with tempfile.TemporaryDirectory(prefix="m11-v5-") as td:
         parent = Path(td)
         bundle = parent / STAGE_NAME
@@ -192,11 +196,17 @@ def main() -> int:
             "scripts/audit_m11_sandbox.py",
             "scripts/run_m11_stage2_5_windows_gate.py",
             "scripts/run_m11_openeuler_v4_evidence.py",
+            "scripts/run_m11_openeuler_v6_evidence.py",
+            "scripts/verify_m11_tcp_ack_evidence.py",
         ]:
             src = ROOT / rel
             if src.exists():
                 shutil.copy2(src, bundle / "gate_scripts" / src.name)
         (bundle / "output").mkdir()
+        (bundle / "negative_inputs").mkdir()
+        if not V5_TCP_EVIDENCE.exists():
+            raise SystemExit(f"V5 TCP negative evidence missing: {V5_TCP_EVIDENCE}")
+        shutil.copy2(V5_TCP_EVIDENCE, bundle / "negative_inputs/v5_tcp.json")
         write(bundle / "run_openeuler_gate.sh", run_script_text())
         (bundle / "run_openeuler_gate.sh").chmod(0o755)
         manifest = {
@@ -208,6 +218,7 @@ def main() -> int:
             "four_historical_nodes": FOUR_NODES,
             "portable_git_context": portable_manifest,
             "codec": {"name": "canonical_cbor", "library": "cbor2", "version": "5.6.5"},
+            "v5_tcp_negative_evidence_sha256": digest(bundle / "negative_inputs/v5_tcp.json"),
             "python_entrypoint": "python3",
             "top_level": STAGE_NAME,
         }

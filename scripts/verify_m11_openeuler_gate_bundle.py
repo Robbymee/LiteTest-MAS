@@ -10,9 +10,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ARCHIVE = ROOT / "release/private/m11_openeuler_gate_bundle_v5_20260721.tar.gz"
-TOP = "m11_openeuler_gate_bundle_v5"
-VERIFY_TMP = ROOT / "release/private/m11_v5_verify_tmp"
+ARCHIVE = ROOT / "release/private/m11_openeuler_gate_bundle_v6_20260721.tar.gz"
+TOP = "m11_openeuler_gate_bundle_v6"
+VERIFY_TMP = ROOT / "release/private/m11_v6_verify_tmp"
 ALLOWED_GIT_PREFIXES = (
     "source/.git",
     "source/.git/HEAD",
@@ -163,14 +163,16 @@ def main() -> int:
         text = (bundle / "run_openeuler_gate.sh").read_text(encoding="utf-8")
         if "\npython " in text or "\npip " in text:
             errors.append("bare_python_or_pip")
-        if "m11_openeuler_gate_results_v5_20260721.tar.gz" not in text:
+        if "m11_openeuler_gate_results_v6_20260721.tar.gz" not in text:
             errors.append("wrong_result_name")
         if not (bundle / "source/tests/m11").is_dir():
             errors.append("missing:source/tests/m11")
         for rel in [
             "source/datasets/processed/mbpp/mbpp_tasks.jsonl",
             "source/datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl",
-            "source/scripts/run_m11_openeuler_v4_evidence.py",
+            "source/scripts/run_m11_openeuler_v6_evidence.py",
+            "source/scripts/verify_m11_tcp_ack_evidence.py",
+            "negative_inputs/v5_tcp.json",
         ]:
             if not (bundle / rel).exists():
                 errors.append(f"missing:{rel}")

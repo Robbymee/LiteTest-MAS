@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-07-21 — M11 V6 requires explicit application-layer ACK evidence
+
+Stage 3 re-audit of V5 found that TCP kernel ACKs and control-frame booleans are insufficient evidence for M11's application-layer ACK claim. V6 therefore defines `ack_count == ack_received_count` and requires explicit `MessageType.ACK` frames for ACK-required data messages, plus structured counters for required/sent/received/missing ACKs, ACK timeout retry, reconnect resend, duplicate delivery handling, and separate data/ACK byte matching. The verifier must reject V5-style `ack_count=0` evidence even when `status=verified_gate_evidence`.
+
+This decision is infrastructure-only. It does not change M11 task selection, model behavior, StateVector semantics, Memory policy, Sandbox policy, evaluation thresholds, or any M9/M9.1/M10 freeze.
+
 ## 2026-07-19 M10 MBPP 三 seed 预正式实验
 
 90. M10 MBPP 三 seed 预正式实验必须在本地 checkpoint freeze 上运行。首次 freeze `177853f55291a1e316b921d56f0e9d1fa3f279d2` 的 120 条运行发现 `duplicate_registration_bytes` 口径将“被 dedup 避免发送的字节”误标为“实际重复发送的 wire bytes”，因此该运行目录 `runs/m10/mbpp_preformal_3seed_20260719/` 作废，仅保留诊断。修正后创建新 freeze `72bb166e901b129875384413df0e43c53c6daafc`，source tree hash `2a60185129613572c6f6cc541697844a666b64e6`，并从头重跑三 seed，最终有效目录为 `runs/m10/mbpp_preformal_3seed_20260719_v2/`。

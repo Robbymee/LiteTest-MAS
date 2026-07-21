@@ -13,7 +13,7 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BRANCH = "experiment/m11-openeuler-v5-git-context"
+DEFAULT_BRANCH = "experiment/m11-openeuler-v6-ack-evidence"
 PROTECTED_REVISIONS = {
     "m9_freeze": "cc7aac0417afb6acab47baaf7449459692fa9444",
     "m9_1_freeze": "c79fd4826627bf61faf5d90540a014d243a59edd",
@@ -204,9 +204,9 @@ def audit_git_context(source: Path, manifest: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_context(repo: Path, output: Path, branch_name: str = DEFAULT_BRANCH) -> dict[str, Any]:
-    status = check(["git", "status", "--short"], repo)
+    status = check(["git", "status", "--short", "--untracked-files=no"], repo)
     if status.strip():
-        raise RuntimeError("source worktree must be clean before building portable Git context")
+        raise RuntimeError("source worktree tracked/staged changes must be clean before building portable Git context")
     head = check(["git", "rev-parse", "HEAD"], repo).strip()
     tree = check(["git", "rev-parse", "HEAD^{tree}"], repo).strip()
     tracked = tracked_files(repo, head)
