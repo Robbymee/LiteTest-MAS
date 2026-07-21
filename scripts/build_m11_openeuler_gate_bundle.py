@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "release" / "private"
-STAGE_NAME = "m11_openeuler_gate_bundle_v3"
+STAGE_NAME = "m11_openeuler_gate_bundle_v4"
 ARCHIVE = OUT_DIR / f"{STAGE_NAME}_20260720.tar.gz"
 
 
@@ -32,7 +32,7 @@ def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     tree = subprocess.check_output(["git", "rev-parse", "HEAD^{tree}"], cwd=ROOT, text=True).strip()
-    with tempfile.TemporaryDirectory(prefix="m11-v2-") as td:
+    with tempfile.TemporaryDirectory(prefix="m11-v4-") as td:
         parent = Path(td)
         bundle = parent / STAGE_NAME
         bundle.mkdir()
@@ -57,6 +57,22 @@ def main() -> int:
             raise RuntimeError(f"source snapshot mismatch; missing={missing[:5]}")
         write(bundle / "source_checksums.sha256",
               "\n".join(f"{digest(bundle/'source'/rel)}  {rel}" for rel in source_files) + "\n")
+        extra_files = []
+        for rel in [
+            "datasets/processed/mbpp/mbpp_tasks.jsonl",
+            "datasets/processed/mbpp/import_errors.json",
+            "datasets/processed/mbpp/import_summary.json",
+            "datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl",
+            "datasets/processed/humaneval_plus/import_errors.json",
+            "datasets/processed/humaneval_plus/metadata.json",
+        ]:
+            src = ROOT / rel
+            if src.exists():
+                dst = bundle / "source" / rel
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dst)
+                extra_files.append({"path": rel, "sha256": digest(dst), "bytes": dst.stat().st_size, "reason": "offline_full_suite_dataset"})
+        write(bundle / "source_extra_files.json", json.dumps(extra_files, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
         write(bundle / "SOURCE_COMMIT", commit + "\n")
         write(bundle / "SOURCE_TREE", tree + "\n")
         req = "cbor2==5.6.5\npytest==9.0.3\n"
@@ -64,6 +80,8 @@ def main() -> int:
         write(bundle / "requirements/m11-openeuler-environment.txt",
               "OS=openEuler 24.03-LTS-SP3\nPython=3.11\narchitecture=x86_64\n")
         wheel_src = ROOT / "release/private/m11_v2_wheels_tmp2"
+        if not wheel_src.exists():
+            wheel_src = Path("H:/OA/LiteTest-MAS/release/private/m11_v2_wheels_tmp2")
         if not wheel_src.exists():
             raise SystemExit("Linux wheelhouse missing; run pip download first")
         shutil.copytree(wheel_src, bundle / "wheels")
@@ -77,7 +95,8 @@ def main() -> int:
         (bundle / "gate_scripts").mkdir()
         for rel in ["scripts/audit_m11_codec_installation.py", "scripts/audit_m11_socket_transport.py",
                     "scripts/audit_m11_memory_policy.py", "scripts/audit_m11_sandbox.py",
-                    "scripts/run_m11_stage2_5_windows_gate.py"]:
+                    "scripts/run_m11_stage2_5_windows_gate.py",
+                    "scripts/run_m11_openeuler_v4_evidence.py"]:
             src = ROOT / rel
             if src.exists():
                 shutil.copy2(src, bundle / "gate_scripts" / src.name)
@@ -96,7 +115,7 @@ finalize_results() {
   if [ "$code" -ne 0 ] && [ ! -f "$OUTPUT_ROOT/preflight.json" ]; then
     printf '{"valid":false,"exit_code":%s,"blocker":"gate_failed_before_preflight"}\n' "$code" > "$OUTPUT_ROOT/preflight.json"
   fi
-  tar -czf "$BUNDLE_ROOT/m11_openeuler_gate_results_v2_20260720.tar.gz" -C "$BUNDLE_ROOT" output MANIFEST.json SOURCE_COMMIT SOURCE_TREE CHECKSUMS.sha256
+  tar -czf "$BUNDLE_ROOT/m11_openeuler_gate_results_v4_20260720.tar.gz" -C "$BUNDLE_ROOT" output evidence MANIFEST.json SOURCE_COMMIT SOURCE_TREE CHECKSUMS.sha256 source_extra_files.json
 }
 trap 'rc=$?; trap - EXIT; finalize_results "$rc"; exit "$rc"' EXIT
 [ -n "$PYTHON_BIN" ] || { echo '{"valid":false,"blocker":"python3_not_found"}' > "$OUTPUT_ROOT/preflight.json"; exit 127; }
@@ -124,16 +143,30 @@ if [ -z "$COLLECT_COUNT" ] || [ "$COLLECT_COUNT" -le 0 ]; then
   printf '{"valid":false,"exit_code":4,"blocker":"pytest_collect_count_zero"}\n' > "$OUTPUT_ROOT/preflight.json"
   exit 4
 fi
-printf '{"valid":true,"source_commit":"%s","source_tree":"%s","collected_m11":%s}\n' "$(tr -d '\n' < SOURCE_COMMIT)" "$(tr -d '\n' < SOURCE_TREE)" "$COLLECT_COUNT" > "$OUTPUT_ROOT/preflight.json"
+set +e
+"$PYTHON_BIN" -m pytest --collect-only -q "$SOURCE_ROOT/tests" > "$OUTPUT_ROOT/collect_all.txt" 2>&1
+COLLECT_ALL_RC=$?
+set -e
+if [ "$COLLECT_ALL_RC" -ne 0 ]; then
+  printf '{"valid":false,"exit_code":%s,"blocker":"pytest_collect_all_failed"}\n' "$COLLECT_ALL_RC" > "$OUTPUT_ROOT/preflight.json"
+  exit "$COLLECT_ALL_RC"
+fi
+if [ ! -f "$SOURCE_ROOT/datasets/processed/mbpp/mbpp_tasks.jsonl" ] || [ ! -f "$SOURCE_ROOT/datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl" ]; then
+  printf '{"valid":false,"exit_code":4,"blocker":"processed_dataset_missing"}\n' > "$OUTPUT_ROOT/preflight.json"
+  exit 4
+fi
+printf '{"valid":true,"source_commit":"%s","source_tree":"%s","collected_m11":%s,"collect_all_success":true,"processed_dataset_present":true}\n' "$(tr -d '\n' < SOURCE_COMMIT)" "$(tr -d '\n' < SOURCE_TREE)" "$COLLECT_COUNT" > "$OUTPUT_ROOT/preflight.json"
+cd "$SOURCE_ROOT"
+"$PYTHON_BIN" scripts/run_m11_openeuler_v4_evidence.py "$BUNDLE_ROOT/evidence" | tee "$OUTPUT_ROOT/evidence_runner.txt"
 cd "$SOURCE_ROOT"
 "$PYTHON_BIN" -m pytest tests/m11 -q | tee "$OUTPUT_ROOT/pytest_m11.txt"
 "$PYTHON_BIN" -m pytest tests -q | tee "$OUTPUT_ROOT/pytest_all.txt"
 '''
         write(bundle / "run_openeuler_gate.sh", run)
         (bundle / "run_openeuler_gate.sh").chmod(0o755)
-        write(bundle / "README.md", f"# M11 openEuler V3 Offline Gate\n\nSOURCE_COMMIT={commit}\n")
+        write(bundle / "README.md", f"# M11 openEuler V4 Offline Gate\n\nSOURCE_COMMIT={commit}\n")
         manifest = {"bundle_name": STAGE_NAME, "source_commit": commit, "source_tree": tree,
-                    "expected_tracked_count": len(expected), "actual_source_count": len(source_files),
+                    "expected_tracked_count": len(expected), "actual_source_count": len(source_files), "extra_source_files": extra_files,
                     "codec": {"name": "canonical_cbor", "library": "cbor2", "version": "5.6.5"},
                     "python_entrypoint": "python3", "top_level": STAGE_NAME}
         write(bundle / "MANIFEST.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
