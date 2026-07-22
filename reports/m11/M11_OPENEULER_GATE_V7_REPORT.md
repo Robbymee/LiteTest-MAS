@@ -4,6 +4,8 @@
 
 V7 integrates the previously isolated application-level ACK component into the production M11 TCP role transport. This report covers the local V7 implementation commit, Windows and isolated validation, the openEuler Gate result package, and the claims boundary for the next review step.
 
+本报告仅固化已验证的 V7 生产角色传输 ACK、跨平台证据和数据来源结论；它不构成 Stage 3、Freeze、Real Canary 或正式实验完成声明。
+
 This stage does not enter Stage 3, does not create a Freeze Candidate, does not run Real Canary, and does not run the formal 10-task experiment.
 
 ## Identity
