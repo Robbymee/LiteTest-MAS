@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-07-22 M11 V7 openEuler Gate status boundary
+
+107. V7 production ACK integration is accepted for the next Stage 3 review only after the openEuler Gate result package SHA256 `94af96dd012e753e3eff13bd4d241bddaf7e58325d07a46bb988d93afe003059` matched locally and remotely, the result package security scan returned `valid=true`, and the extracted evidence reported production Golden, retry, reconnect, standalone ACK component, Golden, Unix Socket, Agent, StateVector, Memory, Sandbox, `tests/m11`, and full suite success. This establishes `openeuler_v7_gate_passed=true`, `production_ack_integrated=true`, `processed_dataset_provenance_verified=true`, and `eligible_for_stage3_review=true`; it does not establish Stage 3 ingestion, Freeze Candidate creation, Real Canary, or a formal 10-task experiment.
+
+108. V7 processed dataset provenance is fixed to the SHA-verified V6 openEuler Gate bundle as `source_type=immutable_prior_gate_fixture`. Dirty workspace processed files may only be used as cross-checks, synthetic substitutes are rejected, and future V7 bundle or Stage 3 review must preserve the offline materialization and verification path. The accepted processed file hashes are MBPP `5b85ab9e689d49535ca832e8808c37baa28900bccf96d1f026d9a0b64adbceb3` and HumanEval+ `fa7bae37effce46c686946fac94f75002742c0336eac0b9b02df7d13948e269b`.
+
+109. The intermittent openEuler SSH outage during V7 result retrieval is treated as host-side transport instability only. Recovery may refresh Hyper-V host-side networking and remove redundant no-IP/no-switch adapters, but must not change openEuler package sources, DNS, certificates, experiment configuration, task selection, thresholds, model configuration, or result content. The V7 Gate must not be rerun solely because the download path failed; result retrieval must instead preserve and verify the existing remote result archive by SHA256.
+
 ## 2026-07-22 M11 V7 processed dataset provenance and production ACK boundary
 
 M11 V7 processed datasets are sourced from the SHA-verified V6 openEuler gate bundle, not from the current dirty workspace and not from synthetic fixtures. The materializer accepts only provenance-manifest whitelisted members and rejects bundle/member SHA mismatches, path traversal, symlink/hardlink/device/FIFO entries, missing required tasks, duplicate task IDs, schema mismatches, `synthetic_substitute`, and `untracked_local_only`. V7 bundle build may use an explicitly supplied V6 bundle to materialize dataset files into staging, but the final V7 bundle must not include the V6 source bundle itself; openEuler preflight verifies the embedded processed dataset hashes, schema, and required task coverage.

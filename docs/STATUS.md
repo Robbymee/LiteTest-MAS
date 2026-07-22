@@ -1,5 +1,15 @@
 # Status
 
+## 2026-07-22 M11 V7 openEuler production ACK Gate passed
+
+V7 commit `497e5364c32afdc344a63054c281b4b72cf043fa` with tree `34b8bf2ac6c6481e004c7c2d7fdc53dcf12563da` passed the openEuler Gate for production role-transport ACK integration. The local V7 bundle is `release/private/m11_openeuler_gate_bundle_v7_20260722.tar.gz`, size `9906004`, SHA256 `55b35ada5c1e57941d5a3128aa33ad72a0612409022091445a25102e8384bfbd`. The downloaded result package is `release/private/m11_openeuler_gate_results_v7_20260722.tar.gz`, size `40358`, SHA256 `94af96dd012e753e3eff13bd4d241bddaf7e58325d07a46bb988d93afe003059`; local and remote hashes match.
+
+The V7 production ACK integration audit is `integrated`; production importers are `runtime/tcp_agent_broker.py`, `runtime/tcp_agent_worker.py`, and `runtime/end_to_end_process_runtime.py`. openEuler evidence verifies the standalone ACK component, production Golden ACK, production retry, production reconnect, Golden, Unix Socket, Agent, StateVector, Memory, and Sandbox gates. Production Golden used 5 role worker PIDs, broker provider request count `0`, ACK-required message count `12`, ACK sent/received `12/12`, missing ACK count `0`, data byte match ratio `1.0`, and ACK byte match ratio `1.0`. Retry and reconnect each triggered and succeeded once, with duplicate application dispatch count `0`.
+
+Processed dataset provenance is verified with `source_type=immutable_prior_gate_fixture` from the SHA-verified V6 openEuler bundle `209589546226770569961744f1434b1b094ed4aa5db62e7a93e3923538a5bdbb`; V5 and V6 processed datasets are identical, dirty-workspace data was cross-check only, and synthetic substitutes are rejected. The openEuler result reports Preflight `true`, Git context `true`, processed dataset `true`, `tests/m11` as `39 passed`, and full suite as `171 passed, 1 skipped, 0 failed`. The result package security scan is `valid=true`.
+
+Current V7 status is `openeuler_v7_gate_passed=true`, `production_ack_integrated=true`, `processed_dataset_provenance_verified=true`, and `eligible_for_stage3_review=true`. This does not enter Stage 3, does not create a Freeze Candidate, does not start Real Canary, does not start the formal 10-task experiment, and does not push, merge, or tag. The next step is a new Stage 3 V3 worktree and review; the two failed Stage 3 worktrees remain historical and must not be reused.
+
 ## 2026-07-22 M11 V7 production ACK and processed dataset provenance
 
 V7 has integrated the V6 application ACK component into the production TCP broker/worker role path. ACK-required `ACTION` messages for Planner, Retriever, Solver, Critic, and Summarizer use explicit application-level ACK frames over real AF_INET sockets. The implementation includes pending tracking, bounded retry, live-session duplicate suppression, and controlled reconnect resend in the same worker process. Windows targeted production ACK tests, `tests/m11`, and Windows production ACK evidence pass. This does not claim that openEuler V7 Gate, Stage 3, Freeze, Real Canary, or the formal 10-task experiment has run.
