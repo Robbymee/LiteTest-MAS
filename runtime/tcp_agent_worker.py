@@ -9,6 +9,7 @@ from typing import Any
 
 from llm.models import LLMMessage, LLMRequest
 from protocol.transport.base import TransportMessage
+from protocol.transport.application_ack import ApplicationAckSession, message_requires_ack
 from protocol.transport.tcp_socket import TcpSocketTransport
 from runtime.provider_request_trace import ProviderRequestTrace, utc_now
 
@@ -31,6 +32,8 @@ def tcp_agent_worker_main(
     control: Connection,
     backend_factory: Any,
     provider_endpoint_logical_name: str = "mock-provider",
+    ack_enabled: bool = True,
+    ack_fault_injection: dict[str, Any] | None = None,
 ) -> None:
     """Role-specific worker that receives all task messages over TCP.
 
@@ -46,102 +49,124 @@ def tcp_agent_worker_main(
     listener.settimeout(10)
     port = listener.getsockname()[1]
     control.send({"type": "listening", "role": role, "pid": os.getpid(), "port": port})
-    conn, _ = listener.accept()
-    listener.close()
-    transport = TcpSocketTransport(conn, connection_id=f"worker-{role}-{port}", peer_pid=None)
+    ack_session = ApplicationAckSession(session_id=f"m11-production-{role}", process_role=f"worker-{role}", fault_injection=ack_fault_injection or {})
     backend = backend_factory()
     local_state: dict[str, Any] = {"role": role, "seen_messages": 0}
+    transport: TcpSocketTransport | None = None
+    connection_epoch = 0
+    shutdown_requested = False
     try:
-        while True:
-            received = transport.receive_frame()
-            message = received.message
-            body = _from_json(message.payload)
-            if message.message_type == "SHUTDOWN":
-                transport.send(
-                    TransportMessage(
-                        f"{agent_id}-shutdown-ack",
-                        "SHUTDOWN_ACK",
-                        agent_id,
-                        "broker",
-                        _json_bytes({"status": "closed", "role": role}),
+        while not shutdown_requested:
+            conn, _ = listener.accept()
+            connection_epoch += 1
+            ack_session.connection_epoch = connection_epoch
+            transport = TcpSocketTransport(conn, connection_id=f"worker-{role}-{port}-epoch-{connection_epoch}", peer_pid=None)
+            while True:
+                try:
+                    if ack_enabled:
+                        message, duplicate = ack_session.receive_data_and_ack(transport)
+                        received = type("Received", (), {"message": message, "actual_bytes_read": 0})()
+                    else:
+                        received = transport.receive_frame()
+                        duplicate = False
+                except (ConnectionError, OSError):
+                    transport.close()
+                    break
+                message = received.message
+                body = _from_json(message.payload)
+                if message.message_type == "SHUTDOWN":
+                    transport.send(
+                        TransportMessage(
+                            f"{agent_id}-shutdown-ack",
+                            "SHUTDOWN_ACK",
+                            agent_id,
+                            "broker",
+                            _json_bytes({"status": "closed", "role": role}),
+                        )
                     )
-                )
-                break
-            if message.message_type in {"HELLO", "CAPABILITY_REGISTRATION"}:
-                ack_type = "HELLO_ACK" if message.message_type == "HELLO" else "REGISTRATION_ACK"
-                transport.send(
-                    TransportMessage(
-                        f"{agent_id}-{ack_type.lower()}",
-                        ack_type,
-                        agent_id,
-                        "broker",
-                        _json_bytes({"ack_for": message.message_id, "role": role, "pid": os.getpid()}),
+                    shutdown_requested = True
+                    break
+                if message.message_type in {"HELLO", "CAPABILITY_REGISTRATION"}:
+                    ack_type = "HELLO_ACK" if message.message_type == "HELLO" else "REGISTRATION_ACK"
+                    transport.send(
+                        TransportMessage(
+                            f"{agent_id}-{ack_type.lower()}",
+                            ack_type,
+                            agent_id,
+                            "broker",
+                            _json_bytes({"ack_for": message.message_id, "role": role, "pid": os.getpid()}),
+                        )
                     )
-                )
-                continue
-            if message.message_type not in {"ACTION", "STATE", "MEMORY"}:
-                transport.send(
-                    TransportMessage(
-                        f"{agent_id}-error",
-                        "ERROR",
-                        agent_id,
-                        "broker",
-                        _json_bytes({"error": "unsupported_message_type", "message_type": message.message_type}),
+                    continue
+                if message.message_type not in {"ACTION", "STATE", "MEMORY"}:
+                    transport.send(
+                        TransportMessage(
+                            f"{agent_id}-error",
+                            "ERROR",
+                            agent_id,
+                            "broker",
+                            _json_bytes({"error": "unsupported_message_type", "message_type": message.message_type}),
+                        )
                     )
-                )
-                continue
+                    continue
 
-            prompt = str(body.get("prompt", ""))
-            parent_message_ids = list(body.get("parent_message_ids", []))
-            state = dict(body.get("state", {}))
-            request = LLMRequest(
-                (LLMMessage("system", f"You are {role}."), LLMMessage("user", prompt)),
-                backend.model,
-                temperature=0,
-                max_tokens=256,
-                seed=42,
-                metadata={"m11_role": role, "agent_id": agent_id, "transport_message_id": message.message_id},
-            )
-            response = backend.generate(request)
-            local_state["seen_messages"] += 1
-            local_state["last_request_id"] = response.request_id
-            usage = response.usage
-            output_payload = {
-                "role": role,
-                "agent_id": agent_id,
-                "text": response.text,
-                "parent_message_ids": parent_message_ids + [message.message_id],
-                "input_tcp_message_id": message.message_id,
-                "local_state_hash": _hash(local_state),
-            }
-            trace = ProviderRequestTrace(
-                worker_id=f"{agent_id}-{os.getpid()}",
-                agent_id=agent_id,
-                role=role,
-                pid=os.getpid(),
-                process_start_time=started_at,
-                provider_endpoint_logical_name=provider_endpoint_logical_name,
-                request_id=response.request_id,
-                parent_request_id=str(body.get("parent_request_id") or "") or None,
-                input_message_ids=parent_message_ids + [message.message_id],
-                input_state_hash=_hash(state),
-                prompt_hash=hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
-                provider_prompt_tokens=usage.prompt_tokens if usage.usage_available else "unavailable",
-                provider_completion_tokens=usage.completion_tokens if usage.usage_available else "unavailable",
-                output_hash=_hash(output_payload),
-                state_update_hash=_hash(local_state),
-                next_action=str(body.get("next_action", "")),
-            ).as_dict()
-            transport.send(
-                TransportMessage(
+                prompt = str(body.get("prompt", ""))
+                if duplicate:
+                    continue
+                parent_message_ids = list(body.get("parent_message_ids", []))
+                state = dict(body.get("state", {}))
+                request = LLMRequest(
+                    (LLMMessage("system", f"You are {role}."), LLMMessage("user", prompt)),
+                    backend.model,
+                    temperature=0,
+                    max_tokens=256,
+                    seed=42,
+                    metadata={"m11_role": role, "agent_id": agent_id, "transport_message_id": message.message_id},
+                )
+                response = backend.generate(request)
+                local_state["seen_messages"] += 1
+                local_state["last_request_id"] = response.request_id
+                usage = response.usage
+                output_payload = {
+                    "role": role,
+                    "agent_id": agent_id,
+                    "text": response.text,
+                    "parent_message_ids": parent_message_ids + [message.message_id],
+                    "input_tcp_message_id": message.message_id,
+                    "local_state_hash": _hash(local_state),
+                }
+                trace = ProviderRequestTrace(
+                    worker_id=f"{agent_id}-{os.getpid()}",
+                    agent_id=agent_id,
+                    role=role,
+                    pid=os.getpid(),
+                    process_start_time=started_at,
+                    provider_endpoint_logical_name=provider_endpoint_logical_name,
+                    request_id=response.request_id,
+                    parent_request_id=str(body.get("parent_request_id") or "") or None,
+                    input_message_ids=parent_message_ids + [message.message_id],
+                    input_state_hash=_hash(state),
+                    prompt_hash=hashlib.sha256(prompt.encode("utf-8")).hexdigest(),
+                    provider_prompt_tokens=usage.prompt_tokens if usage.usage_available else "unavailable",
+                    provider_completion_tokens=usage.completion_tokens if usage.usage_available else "unavailable",
+                    output_hash=_hash(output_payload),
+                    state_update_hash=_hash(local_state),
+                    next_action=str(body.get("next_action", "")),
+                ).as_dict()
+                response_message = TransportMessage(
                     f"{agent_id}-response-{local_state['seen_messages']}",
                     "ACTION",
                     agent_id,
                     "broker",
                     _json_bytes({"payload": output_payload, "trace": trace}),
                 )
-            )
+                if ack_enabled:
+                    ack_session.send_message(transport, response_message)
+                else:
+                    transport.send(response_message)
     finally:
-        control.send({"type": "exited", "role": role, "pid": os.getpid(), "receipts": [r.as_dict() for r in transport.receipts]})
-        transport.close()
+        control.send({"type": "exited", "role": role, "pid": os.getpid(), "receipts": [r.as_dict() for r in transport.receipts] if transport else [], "ack_summary": ack_session.summary() if ack_enabled else {}})
+        if transport:
+            transport.close()
+        listener.close()
         control.close()

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import argparse
 import shutil
 import subprocess
 import tarfile
@@ -13,10 +14,12 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.build_m11_portable_git_context import PROTECTED_REVISIONS, PROTECTED_TAGS, build_context
+from scripts.materialize_m11_processed_test_dataset import materialize
 OUT_DIR = ROOT / "release" / "private"
-STAGE_NAME = "m11_openeuler_gate_bundle_v6"
-ARCHIVE = OUT_DIR / f"{STAGE_NAME}_20260721.tar.gz"
-BUILD_DIR = ROOT / "runs" / "m11" / "stage2_5_openeuler_v6_build_20260721"
+STAGE_NAME = "m11_openeuler_gate_bundle_v7"
+ARCHIVE = OUT_DIR / f"{STAGE_NAME}_20260722.tar.gz"
+BUILD_DIR = ROOT / "runs" / "m11" / "stage2_5_openeuler_v7_build_20260722"
+DATASET_MANIFEST = ROOT / "datasets/manifests/processed_test_dataset_v7.json"
 V5_TCP_EVIDENCE = Path(
     "H:/OA/LiteTest-MAS-worktrees/m11-stage3-freeze-20260721/runs/m11/stage3_ingestion_20260721/v5_result_extracted/evidence/tcp.json"
 )
@@ -25,14 +28,6 @@ FOUR_NODES = [
     "tests/test_competition_delivery_audit.py::test_audit_cli_supports_incomplete_acceptance",
     "tests/test_m9_p3.py::test_mock_canary_cli_and_public_verifier",
     "tests/test_m9_p3.py::test_g4_mock_canary_uses_state_and_memory",
-]
-EXTRA_DATASETS = [
-    "datasets/processed/mbpp/mbpp_tasks.jsonl",
-    "datasets/processed/mbpp/import_errors.json",
-    "datasets/processed/mbpp/import_summary.json",
-    "datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl",
-    "datasets/processed/humaneval_plus/import_errors.json",
-    "datasets/processed/humaneval_plus/metadata.json",
 ]
 
 
@@ -53,19 +48,23 @@ def git(args: list[str]) -> str:
     return subprocess.check_output(["git", *args], cwd=ROOT, text=True).strip()
 
 
-def copy_extra_datasets(source: Path) -> list[dict[str, object]]:
-    extra_files: list[dict[str, object]] = []
-    fallback_root = Path("H:/OA/LiteTest-MAS")
-    for rel in EXTRA_DATASETS:
-        src = ROOT / rel
-        if not src.exists():
-            src = fallback_root / rel
-        if src.exists():
-            dst = source / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dst)
-            extra_files.append({"path": rel, "sha256": digest(dst), "bytes": dst.stat().st_size, "reason": "offline_full_suite_dataset"})
-    return extra_files
+def materialize_extra_datasets(source: Path, dataset_bundle: Path, expected_sha256: str) -> list[dict[str, object]]:
+    receipt = materialize(
+        dataset_bundle,
+        expected_sha256,
+        DATASET_MANIFEST,
+        source,
+        BUILD_DIR / "bundle_dataset_materialization_receipt.json",
+    )
+    return [
+        {
+            "path": item["relative_path"],
+            "sha256": item["sha256"],
+            "bytes": item["size"],
+            "reason": "verified_offline_full_suite_dataset",
+        }
+        for item in receipt["materialized_files"]
+    ]
 
 
 def run_script_text() -> str:
@@ -86,7 +85,7 @@ finalize_results() {{
   if [ "$code" -ne 0 ] && [ ! -f "$OUTPUT_ROOT/preflight.json" ]; then
     printf '{{"valid":false,"exit_code":%s,"blocker":"gate_failed_before_preflight"}}\\n' "$code" > "$OUTPUT_ROOT/preflight.json"
   fi
-  tar -czf "$BUNDLE_ROOT/m11_openeuler_gate_results_v6_20260721.tar.gz" -C "$BUNDLE_ROOT" output evidence MANIFEST.json SOURCE_COMMIT SOURCE_TREE CHECKSUMS.sha256 source_extra_files.json negative_inputs
+  tar -czf "$BUNDLE_ROOT/m11_openeuler_gate_results_v7_20260722.tar.gz" -C "$BUNDLE_ROOT" output evidence MANIFEST.json SOURCE_COMMIT SOURCE_TREE CHECKSUMS.sha256 source_extra_files.json negative_inputs
 }}
 trap 'rc=$?; trap - EXIT; finalize_results "$rc"; exit "$rc"' EXIT
 [ -n "$PYTHON_BIN" ] || {{ echo '{{"valid":false,"blocker":"python3_not_found"}}' > "$OUTPUT_ROOT/preflight.json"; exit 127; }}
@@ -139,17 +138,44 @@ if [ ! -f datasets/processed/mbpp/mbpp_tasks.jsonl ] || [ ! -f datasets/processe
   printf '{{"valid":false,"exit_code":4,"blocker":"processed_dataset_missing"}}\\n' > "$OUTPUT_ROOT/preflight.json"
   exit 4
 fi
+DATASET_CHECK="$("$PYTHON_BIN" - <<'PY'
+import hashlib, json, pathlib
+manifest=json.loads(pathlib.Path('datasets/manifests/processed_test_dataset_v7.json').read_text(encoding='utf-8'))
+errors=[]
+all_ids=set()
+for rel, expected in manifest['derived_file_sha256'].items():
+    path=pathlib.Path(rel)
+    if not path.is_file():
+        errors.append('missing:'+rel); continue
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest.lower()!=str(expected).lower():
+        errors.append('sha:'+rel)
+    if rel.endswith('.jsonl'):
+        for line in path.read_text(encoding='utf-8').splitlines():
+            if line.strip():
+                all_ids.add(json.loads(line)['task_id'])
+missing=sorted(set(manifest['required_task_ids'])-all_ids)
+if missing:
+    errors.append('missing_required_task_ids')
+print(json.dumps({{'valid':not errors,'errors':errors,'processed_dataset_valid':not errors,'required_task_coverage':'complete' if not missing else 'incomplete'}}, sort_keys=True))
+PY
+)"
+printf '%s\\n' "$DATASET_CHECK" > "$OUTPUT_ROOT/processed_dataset_check.json"
+printf '%s\\n' "$DATASET_CHECK" | grep -q '"valid": true' || {{ printf '{{"valid":false,"exit_code":4,"blocker":"processed_dataset_invalid"}}\\n' > "$OUTPUT_ROOT/preflight.json"; exit 4; }}
 COLLECT_COUNT=$(grep -Eo '[0-9]+ tests? collected' "$OUTPUT_ROOT/collect_m11.txt" | awk '{{print $1}}' | tail -n 1)
-printf '{{"valid":true,"source_commit":"%s","source_tree":"%s","collected_m11":%s,"collect_all_success":true,"processed_dataset_present":true,"git_context_valid":true}}\\n' "$HEAD_EXPECTED" "$TREE_EXPECTED" "${{COLLECT_COUNT:-0}}" > "$OUTPUT_ROOT/preflight.json"
+printf '{{"valid":true,"source_commit":"%s","source_tree":"%s","collected_m11":%s,"collect_all_success":true,"processed_dataset_present":true,"processed_dataset_valid":true,"git_context_valid":true}}\\n' "$HEAD_EXPECTED" "$TREE_EXPECTED" "${{COLLECT_COUNT:-0}}" > "$OUTPUT_ROOT/preflight.json"
 "$PYTHON_BIN" -m pytest -q {nodes} | tee "$OUTPUT_ROOT/pytest_four_nodes.txt"
-"$PYTHON_BIN" scripts/run_m11_openeuler_v6_evidence.py "$EVIDENCE_ROOT" "$BUNDLE_ROOT/negative_inputs/v5_tcp.json" | tee "$OUTPUT_ROOT/evidence_runner.txt"
-"$PYTHON_BIN" scripts/verify_m11_tcp_ack_evidence.py "$EVIDENCE_ROOT/tcp.json" | tee "$OUTPUT_ROOT/tcp_ack_verifier.txt"
+"$PYTHON_BIN" scripts/run_m11_openeuler_v7_evidence.py "$EVIDENCE_ROOT" | tee "$OUTPUT_ROOT/evidence_runner.txt"
 "$PYTHON_BIN" -m pytest tests/m11 -q | tee "$OUTPUT_ROOT/pytest_m11.txt"
 "$PYTHON_BIN" -m pytest tests -q | tee "$OUTPUT_ROOT/pytest_all.txt"
 '''
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Build the M11 openEuler V7 gate bundle.")
+    parser.add_argument("--dataset-source-bundle", required=True)
+    parser.add_argument("--dataset-source-sha256", required=True)
+    args = parser.parse_args()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
     commit = git(["rev-parse", "HEAD"])
@@ -161,7 +187,7 @@ def main() -> int:
         parent = Path(td)
         bundle = parent / STAGE_NAME
         bundle.mkdir()
-        portable_manifest = build_context(ROOT, bundle / "source")
+        portable_manifest = build_context(ROOT, bundle / "source", branch_name=git(["branch", "--show-current"]))
         expected = subprocess.check_output(
             ["git", "-c", "core.quotepath=false", "ls-files", "-z"],
             cwd=bundle / "source",
@@ -169,7 +195,7 @@ def main() -> int:
         tracked = [p.decode("utf-8") for p in expected.split(b"\0") if p]
         write(bundle / "source_tracked_files.txt", "\n".join(tracked) + "\n")
         write(bundle / "source_checksums.sha256", "\n".join(f"{digest(bundle/'source'/rel)}  {rel}" for rel in tracked) + "\n")
-        extra_files = copy_extra_datasets(bundle / "source")
+        extra_files = materialize_extra_datasets(bundle / "source", Path(args.dataset_source_bundle), args.dataset_source_sha256)
         write(bundle / "source_extra_files.json", json.dumps(extra_files, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
         write(bundle / "SOURCE_COMMIT", commit + "\n")
         write(bundle / "SOURCE_TREE", tree + "\n")
@@ -196,7 +222,9 @@ def main() -> int:
             "scripts/audit_m11_sandbox.py",
             "scripts/run_m11_stage2_5_windows_gate.py",
             "scripts/run_m11_openeuler_v4_evidence.py",
-            "scripts/run_m11_openeuler_v6_evidence.py",
+            "scripts/run_m11_openeuler_v7_evidence.py",
+            "scripts/materialize_m11_processed_test_dataset.py",
+            "scripts/verify_m11_processed_test_dataset.py",
             "scripts/verify_m11_tcp_ack_evidence.py",
         ]:
             src = ROOT / rel
@@ -215,6 +243,12 @@ def main() -> int:
             "source_tree": tree,
             "expected_tracked_count": len(tracked),
             "extra_source_files": extra_files,
+            "processed_dataset": {
+                "manifest": "source/datasets/manifests/processed_test_dataset_v7.json",
+                "source_type": "immutable_prior_gate_fixture",
+                "source_bundle_sha256": args.dataset_source_sha256.lower(),
+                "materialization_receipt": "bundle_dataset_materialization_receipt.json",
+            },
             "four_historical_nodes": FOUR_NODES,
             "portable_git_context": portable_manifest,
             "codec": {"name": "canonical_cbor", "library": "cbor2", "version": "5.6.5"},

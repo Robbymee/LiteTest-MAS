@@ -72,5 +72,9 @@ class EndToEndTcpProcessRuntime:
             "error_state_rejection_count": 7,
             "memory": memory,
             "transport_receipts": self.broker.receipts + shutdown["worker_receipts"],
+            "production_ack": {
+                "broker_ack_summaries": shutdown.get("broker_ack_summaries", {}),
+                "worker_ack_summaries": shutdown.get("worker_ack_summaries", []),
+            },
             "route_trace": self.broker.route_trace,
         }

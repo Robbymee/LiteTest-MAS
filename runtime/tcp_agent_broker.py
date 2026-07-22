@@ -6,6 +6,7 @@ from multiprocessing import Pipe, Process
 from typing import Any
 
 from protocol.transport.base import TransportMessage
+from protocol.transport.application_ack import ApplicationAckSession, message_requires_ack
 from protocol.transport.tcp_socket import TcpSocketTransport
 from runtime.tcp_agent_worker import tcp_agent_worker_main
 
@@ -21,17 +22,21 @@ def _from_json(payload: bytes) -> dict[str, Any]:
 class TcpAgentBroker:
     """Broker that routes role messages through TCP and never calls provider."""
 
-    def __init__(self, backend_factory: Any, *, timeout: float = 10.0) -> None:
+    def __init__(self, backend_factory: Any, *, timeout: float = 10.0, ack_enabled: bool = True, fault_injection: dict[str, Any] | None = None) -> None:
         self.backend_factory = backend_factory
         self.timeout = timeout
+        self.ack_enabled = ack_enabled
+        self.fault_injection = fault_injection or {}
         self.workers: dict[str, dict[str, Any]] = {}
         self.provider_request_count = 0
         self.route_trace: list[dict[str, Any]] = []
         self.receipts: list[dict[str, Any]] = []
+        self.ack_sessions: dict[str, ApplicationAckSession] = {}
 
     def start_worker(self, role: str) -> int:
         parent, child = Pipe()
-        proc = Process(target=tcp_agent_worker_main, args=(role, role.lower(), child, self.backend_factory), daemon=True)
+        worker_faults = self.fault_injection.get("workers", {}).get(role, {})
+        proc = Process(target=tcp_agent_worker_main, args=(role, role.lower(), child, self.backend_factory, "mock-provider", self.ack_enabled, worker_faults), daemon=True)
         proc.start()
         ready = parent.recv()
         if ready.get("type") != "listening":
@@ -40,17 +45,56 @@ class TcpAgentBroker:
         sock.settimeout(self.timeout)
         sock.connect(("127.0.0.1", int(ready["port"])))
         transport = TcpSocketTransport(sock, connection_id=f"broker-{role}-{ready['port']}", peer_pid=int(ready["pid"]))
-        self.workers[role] = {"process": proc, "control": parent, "transport": transport, "pid": int(ready["pid"])}
+        self.workers[role] = {"process": proc, "control": parent, "transport": transport, "pid": int(ready["pid"]), "port": int(ready["port"]), "epoch": 0}
+        self.ack_sessions[role] = ApplicationAckSession(session_id=f"m11-production-{role}", process_role="broker", fault_injection=self.fault_injection.get("broker", {}))
         self._send_and_receive(role, "HELLO", {"role": role, "agent_id": role.lower()})
         self._send_and_receive(role, "CAPABILITY_REGISTRATION", {"role": role, "capabilities": ["llm_generate"]})
         return int(ready["pid"])
 
+    def _reconnect_worker(self, role: str) -> TcpSocketTransport:
+        worker = self.workers[role]
+        try:
+            worker["transport"].close()
+        except OSError:
+            pass
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        sock.settimeout(self.timeout)
+        sock.connect(("127.0.0.1", int(worker["port"])))
+        worker["epoch"] = int(worker.get("epoch", 0)) + 1
+        transport = TcpSocketTransport(sock, connection_id=f"broker-{role}-{worker['port']}-epoch-{worker['epoch']}", peer_pid=int(worker["pid"]))
+        worker["transport"] = transport
+        return transport
+
     def _send_and_receive(self, role: str, message_type: str, payload: dict[str, Any]) -> dict[str, Any]:
         worker = self.workers[role]
         transport: TcpSocketTransport = worker["transport"]
+        ack_session = self.ack_sessions[role]
         message_id = f"broker-{role}-{len(self.route_trace) + 1}"
-        receipt = transport.send(TransportMessage(message_id, message_type, "broker", role.lower(), _json_bytes(payload)))
+        outbound = TransportMessage(message_id, message_type, "broker", role.lower(), _json_bytes(payload))
+        receipt = transport.send(outbound) if not (self.ack_enabled and message_requires_ack(message_type)) else None
+        if self.ack_enabled and message_requires_ack(message_type):
+            ack_session.send_message(transport, outbound, reconnect=lambda: self._reconnect_worker(role))
+            transport = worker["transport"]
+            receipt = transport.receipts[-1]
         received = transport.receive_frame()
+        if self.ack_enabled and message_requires_ack(received.message.message_type):
+            ack_session.data_receive_bytes += received.actual_bytes_read
+            body = _from_json(received.message.payload)
+            meta = body.get("_ack", {}) if isinstance(body, dict) else {}
+            response_id = str(meta.get("message_id") or received.message.message_id)
+            ph = str(meta.get("payload_sha256") or "")
+            from protocol.transport.application_ack import ack_payload
+            ack_receipt = transport.send(
+                TransportMessage(
+                    f"ack-{response_id}",
+                    "ACK",
+                    "broker",
+                    role.lower(),
+                    ack_payload(session_id=f"m11-production-{role}", acked_message_id=response_id, sender_role="broker", receiver_role=role.lower(), acked_payload_sha256=ph, sequence_or_epoch=0),
+                )
+            )
+            ack_session.ack_send_bytes += ack_receipt.actual_bytes_written
+            ack_session.ack_sent_count += 1
         self.receipts.append({**receipt.as_dict(), "receiver_actual_bytes_read": received.actual_bytes_read})
         response = _from_json(received.message.payload)
         self.route_trace.append(
@@ -72,6 +116,7 @@ class TcpAgentBroker:
 
     def shutdown(self) -> dict[str, Any]:
         worker_receipts: list[dict[str, Any]] = []
+        worker_ack_summaries: list[dict[str, Any]] = []
         for role, worker in list(self.workers.items()):
             try:
                 self._send_and_receive(role, "SHUTDOWN", {"role": role})
@@ -84,8 +129,10 @@ class TcpAgentBroker:
                         msg = control.recv()
                         if msg.get("type") == "exited":
                             worker_receipts.extend(msg.get("receipts", []))
+                            if msg.get("ack_summary"):
+                                worker_ack_summaries.append(msg.get("ack_summary"))
                 except (BrokenPipeError, EOFError, OSError):
                     pass
                 worker["transport"].close()
                 control.close()
-        return {"worker_receipts": worker_receipts, "broker_receipts": self.receipts}
+        return {"worker_receipts": worker_receipts, "broker_receipts": self.receipts, "worker_ack_summaries": worker_ack_summaries, "broker_ack_summaries": {role: s.summary() for role, s in self.ack_sessions.items()}}

@@ -33,4 +33,10 @@ def test_end_to_end_tcp_agent_chain_uses_worker_processes_and_tcp():
     assert result["memory"]["accepted"] == 1
     assert result["memory"]["rejected"] == 1
     assert all(receipt["total_application_bytes_written"] == receipt["actual_bytes_written"] for receipt in result["transport_receipts"])
+    broker_ack = result["production_ack"]["broker_ack_summaries"]
+    assert broker_ack
+    assert sum(item["ack_received_count"] for item in broker_ack.values()) >= 6
+    assert sum(item["missing_ack_count"] for item in broker_ack.values()) == 0
+    assert result["production_ack"]["worker_ack_summaries"]
+    assert sum(item["ack_sent_count"] for item in result["production_ack"]["worker_ack_summaries"]) >= 6
 

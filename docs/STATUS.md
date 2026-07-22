@@ -1,5 +1,11 @@
 # Status
 
+## 2026-07-22 M11 V7 production ACK and processed dataset provenance
+
+V7 has integrated the V6 application ACK component into the production TCP broker/worker role path. ACK-required `ACTION` messages for Planner, Retriever, Solver, Critic, and Summarizer use explicit application-level ACK frames over real AF_INET sockets. The implementation includes pending tracking, bounded retry, live-session duplicate suppression, and controlled reconnect resend in the same worker process. Windows targeted production ACK tests, `tests/m11`, and Windows production ACK evidence pass. This does not claim that openEuler V7 Gate, Stage 3, Freeze, Real Canary, or the formal 10-task experiment has run.
+
+The full-suite blocker was the absence of real processed datasets in the independent V7 worktree. The accepted source is now the SHA-verified V6 openEuler gate bundle with `source_type=immutable_prior_gate_fixture` and bundle SHA256 `209589546226770569961744f1434b1b094ed4aa5db62e7a93e3923538a5bdbb`. V5 and V6 bundle dataset files are identical, and dirty-workspace files were used only as cross-checks. Synthetic fixtures are explicitly rejected as substitutes. With the provenance manifest and materializer/verifier, the original 24 failing nodes pass, `tests/m11` passes, and the full suite passes locally and in an isolated Git worktree. No V7 commit, bundle, openEuler result, Stage 3, or Freeze has been created by this status entry.
+
 ## M11 openEuler Gate V6 ACK evidence repair（2026-07-21）
 
 V5 openEuler Gate 的 Stage 3 独立复核发现 `evidence/tcp.json` 中 `ack_count=0`，因此 V5 不再具备 Stage 3 准入资格。本阶段只修复应用层 ACK 证据：新增真实 AF_INET 应用层 ACK gate，覆盖正常 ACK、ACK timeout retry 和 reconnect resend，并新增 verifier 拒绝 `ack_count=0`、缺失 ACK、伪造 verified status、ACK/data 字节不一致等情况。

@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-07-22 M11 V7 processed dataset provenance and production ACK boundary
+
+M11 V7 processed datasets are sourced from the SHA-verified V6 openEuler gate bundle, not from the current dirty workspace and not from synthetic fixtures. The materializer accepts only provenance-manifest whitelisted members and rejects bundle/member SHA mismatches, path traversal, symlink/hardlink/device/FIFO entries, missing required tasks, duplicate task IDs, schema mismatches, `synthetic_substitute`, and `untracked_local_only`. V7 bundle build may use an explicitly supplied V6 bundle to materialize dataset files into staging, but the final V7 bundle must not include the V6 source bundle itself; openEuler preflight verifies the embedded processed dataset hashes, schema, and required task coverage.
+
+V7 may claim only that production ACK is integrated into the broker/worker TCP path and verified by local Windows production normal/retry/reconnect gates until the openEuler V7 Gate is actually run and passes. It must not claim Stage 3, Freeze, Real Canary, formal experiment completion, or openEuler success before those steps execute.
+
 ## 2026-07-21 — M11 V6 requires explicit application-layer ACK evidence
 
 Stage 3 re-audit of V5 found that TCP kernel ACKs and control-frame booleans are insufficient evidence for M11's application-layer ACK claim. V6 therefore defines `ack_count == ack_received_count` and requires explicit `MessageType.ACK` frames for ACK-required data messages, plus structured counters for required/sent/received/missing ACKs, ACK timeout retry, reconnect resend, duplicate delivery handling, and separate data/ACK byte matching. The verifier must reject V5-style `ack_count=0` evidence even when `status=verified_gate_evidence`.
