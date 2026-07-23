@@ -14,8 +14,9 @@ def test_production_role_chain_retries_unacked_action_once_without_duplicate_dis
     broker_planner = result["production_ack"]["broker_ack_summaries"]["Planner"]
     assert broker_planner["retry_trigger_count"] >= 1
     assert broker_planner["retry_success_count"] >= 1
-    assert planner_ack["duplicate_data_message_count"] == 0
+    assert planner_ack["duplicate_data_message_count"] >= 1
     assert planner_ack["duplicate_application_dispatch_count"] == 0
+    assert planner_ack["application_dispatch_by_message"]["broker-Planner-11"] == 1
     assert result["per_role_request_count"]["Planner"] == 1
 
 
@@ -32,4 +33,6 @@ def test_production_role_chain_reconnects_unacked_action_without_duplicate_dispa
     assert broker_planner["reconnect_success_count"] >= 1
     assert broker_planner["missing_ack_count"] == 0
     assert planner_ack["duplicate_application_dispatch_count"] == 0
+    assert planner_ack["duplicate_data_message_count"] >= 1
+    assert planner_ack["application_dispatch_by_message"]["broker-Planner-11"] == 1
     assert result["per_role_request_count"]["Planner"] == 1

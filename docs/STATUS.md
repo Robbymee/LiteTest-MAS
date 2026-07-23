@@ -514,3 +514,6 @@ Codec 候选固定为 Canonical CBOR `cbor2==5.6.5`，Windows golden vectors 已
 任务重审只使用公开 candidate manifest 字段，不使用 M10/M11 成功率、candidate output、official/private tests 或 reference solution。Family B 已收窄为数组搜索/顺序统计，Negative Control 已改为标量数值/几何任务；`within_family_mean_relation=0.6052`、`within_family_min_relation=0.58`、`negative_control_max_relation=0.22`。
 
 Freeze readiness 输出为 `runs/m11/m11_freeze_readiness_20260720.json`，当前 `freeze_ready=false`，阻塞项为 `codec_cross_platform_unverified`、`openeuler_offline_gate_missing`、`openeuler_sandbox_unverified`、`unix_socket_unverified`。本阶段未创建 M11 Freeze、未运行真实模型 Canary、未运行十任务实验、未 push、未 merge main、未创建 tag，且未修改 M9/M9.1/M10 冻结内容或 M10 正式 records。
+## M11 V8 本地传输语义证据
+
+已完成 Windows 本地 normal、retry 与 reconnect 的生产角色链证据闭环。运行时账本采用版本化字段并由独立 verifier 从原始 sender/receiver JSONL 重建；retry 保持连接 epoch，reconnect 在替代连接成功后递增并对仍 pending 的同一消息执行真实重发。该记录仅说明本地语义验证，未运行 openEuler，未进入 Stage 3，未创建 Freeze，也未运行真实 Canary 或正式实验。

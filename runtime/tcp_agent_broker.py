@@ -4,9 +4,11 @@ import json
 import socket
 from multiprocessing import Pipe, Process
 from typing import Any
+from pathlib import Path
 
 from protocol.transport.base import TransportMessage
 from protocol.transport.application_ack import ApplicationAckSession, message_requires_ack
+from protocol.transport.transport_event_ledger import TransportEventLedger
 from protocol.transport.tcp_socket import TcpSocketTransport
 from runtime.tcp_agent_worker import tcp_agent_worker_main
 
@@ -22,7 +24,7 @@ def _from_json(payload: bytes) -> dict[str, Any]:
 class TcpAgentBroker:
     """Broker that routes role messages through TCP and never calls provider."""
 
-    def __init__(self, backend_factory: Any, *, timeout: float = 10.0, ack_enabled: bool = True, fault_injection: dict[str, Any] | None = None) -> None:
+    def __init__(self, backend_factory: Any, *, timeout: float = 10.0, ack_enabled: bool = True, fault_injection: dict[str, Any] | None = None, event_ledger_paths: dict[str, dict[str, str]] | None = None) -> None:
         self.backend_factory = backend_factory
         self.timeout = timeout
         self.ack_enabled = ack_enabled
@@ -32,11 +34,13 @@ class TcpAgentBroker:
         self.route_trace: list[dict[str, Any]] = []
         self.receipts: list[dict[str, Any]] = []
         self.ack_sessions: dict[str, ApplicationAckSession] = {}
+        self.event_ledger_paths = event_ledger_paths or {}
 
     def start_worker(self, role: str) -> int:
         parent, child = Pipe()
         worker_faults = self.fault_injection.get("workers", {}).get(role, {})
-        proc = Process(target=tcp_agent_worker_main, args=(role, role.lower(), child, self.backend_factory, "mock-provider", self.ack_enabled, worker_faults), daemon=True)
+        paths = self.event_ledger_paths.get(role, {})
+        proc = Process(target=tcp_agent_worker_main, args=(role, role.lower(), child, self.backend_factory, "mock-provider", self.ack_enabled, worker_faults, paths.get("receiver")), daemon=True)
         proc.start()
         ready = parent.recv()
         if ready.get("type") != "listening":
@@ -46,7 +50,10 @@ class TcpAgentBroker:
         sock.connect(("127.0.0.1", int(ready["port"])))
         transport = TcpSocketTransport(sock, connection_id=f"broker-{role}-{ready['port']}", peer_pid=int(ready["pid"]))
         self.workers[role] = {"process": proc, "control": parent, "transport": transport, "pid": int(ready["pid"]), "port": int(ready["port"]), "epoch": 0}
-        self.ack_sessions[role] = ApplicationAckSession(session_id=f"m11-production-{role}", process_role="broker", fault_injection=self.fault_injection.get("broker", {}))
+        self.ack_sessions[role] = ApplicationAckSession(session_id=f"m11-production-{role}", process_role="broker", fault_injection=self.fault_injection.get("broker", {}), event_ledger=TransportEventLedger(Path(paths["sender"])) if paths.get("sender") else None)
+        session = self.ack_sessions[role]
+        session._event(event_type="connection_opened", sender_role="broker", receiver_role=role.lower(), connection_epoch=0, fault_scenario_id="none", wire_byte_count=0)
+        session._event(event_type="connection_epoch_started", sender_role="broker", receiver_role=role.lower(), connection_epoch=0, fault_scenario_id="none", wire_byte_count=0)
         self._send_and_receive(role, "HELLO", {"role": role, "agent_id": role.lower()})
         self._send_and_receive(role, "CAPABILITY_REGISTRATION", {"role": role, "capabilities": ["llm_generate"]})
         return int(ready["pid"])
@@ -55,6 +62,7 @@ class TcpAgentBroker:
         worker = self.workers[role]
         try:
             worker["transport"].close()
+            self.ack_sessions[role]._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=int(worker["epoch"]), close_reason="replacement_connection", wire_byte_count=0)
         except OSError:
             pass
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -63,6 +71,8 @@ class TcpAgentBroker:
         worker["epoch"] = int(worker.get("epoch", 0)) + 1
         transport = TcpSocketTransport(sock, connection_id=f"broker-{role}-{worker['port']}-epoch-{worker['epoch']}", peer_pid=int(worker["pid"]))
         worker["transport"] = transport
+        session = self.ack_sessions[role]
+        session._event(event_type="connection_opened", sender_role="broker", receiver_role=role.lower(), connection_epoch=worker["epoch"], fault_scenario_id="reconnect", wire_byte_count=0)
         return transport
 
     def _send_and_receive(self, role: str, message_type: str, payload: dict[str, Any]) -> dict[str, Any]:
@@ -134,5 +144,6 @@ class TcpAgentBroker:
                 except (BrokenPipeError, EOFError, OSError):
                     pass
                 worker["transport"].close()
+                self.ack_sessions[role]._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=int(worker["epoch"]), close_reason="normal_shutdown", wire_byte_count=0)
                 control.close()
         return {"worker_receipts": worker_receipts, "broker_receipts": self.receipts, "worker_ack_summaries": worker_ack_summaries, "broker_ack_summaries": {role: s.summary() for role, s in self.ack_sessions.items()}}

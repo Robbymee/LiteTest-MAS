@@ -11,6 +11,7 @@ from typing import Any
 from protocol.transport.base import TransportMessage
 from protocol.transport.tcp_socket import TcpSocketTransport
 from protocol.transport.receipt import utc_now
+from protocol.transport.transport_event_ledger import TransportEventLedger
 
 
 ACK_PROTOCOL_VERSION = "m11.application_ack.v1"
@@ -89,6 +90,17 @@ class PendingMessage:
     state: str = "pending"
 
 
+@dataclass(frozen=True)
+class ReceivedData:
+    """Verified inbound data; ACK is deliberately deferred to the caller."""
+
+    message: TransportMessage
+    message_id: str
+    payload_hash: str
+    duplicate: bool
+    connection_epoch: int
+
+
 class ApplicationAckSession:
     """Production application-level ACK helper used by role TCP runtime.
 
@@ -107,6 +119,7 @@ class ApplicationAckSession:
         pending_limit: int = 128,
         dedupe_limit: int = 512,
         fault_injection: dict[str, Any] | None = None,
+        event_ledger: TransportEventLedger | None = None,
     ) -> None:
         self.session_id = session_id
         self.process_role = process_role
@@ -135,20 +148,25 @@ class ApplicationAckSession:
         self.ack_send_bytes = 0
         self.ack_receive_bytes = 0
         self.connection_epoch = 0
+        self.event_ledger = event_ledger or TransportEventLedger()
 
     def _event(self, **fields: Any) -> None:
+        if "payload_hash" in fields:
+            fields["payload_sha256"] = fields.pop("payload_hash")
         safe = {
+            "event_schema_version": "m11.production_transport_event.v1",
             "transport_protocol_version": TRANSPORT_PROTOCOL_VERSION,
             "ack_protocol_version": ACK_PROTOCOL_VERSION,
-            "session_hash": hashlib.sha256(self.session_id.encode("utf-8")).hexdigest(),
+            "session_id_hash": hashlib.sha256(self.session_id.encode("utf-8")).hexdigest(),
             "process_role": self.process_role,
-            "pid": os.getpid(),
-            "monotonic_timestamp": time.monotonic(),
+            "monotonic_ns": time.monotonic_ns(),
             "module_qualified_name": PRODUCTION_ACK_MODULE,
             **fields,
         }
         if "message_id" in safe:
             safe["message_id_hash"] = hashlib.sha256(str(safe.pop("message_id")).encode("utf-8")).hexdigest()
+        safe["event_source"] = "runtime"
+        safe = self.event_ledger.append(safe)
         self.events.append(safe)
 
     def prepare_payload(self, message: TransportMessage) -> bytes:
@@ -175,10 +193,11 @@ class ApplicationAckSession:
                 raise RuntimeError("pending table limit exceeded")
             now = time.monotonic()
             self.pending[message.message_id] = PendingMessage(message.message_id, self.session_id, message.sender_id, message.receiver_id, message.message_type, payload_sha256(message.payload), payload, now, now, 0, self.connection_epoch)
+            self._event(event_type="pending_message_registered", message_id=message.message_id, payload_hash=payload_sha256(message.payload), sender_role=message.sender_id, receiver_role=message.receiver_id, logical_message_type=message.message_type, connection_epoch=self.connection_epoch, pending_state="registered", wire_byte_count=0)
         receipt = transport.send(outbound)
         if require:
             self.data_send_bytes += receipt.actual_bytes_written
-            self._event(event_type="data_sent", message_id=message.message_id, payload_hash=payload_sha256(payload), sender_role=message.sender_id, receiver_role=message.receiver_id, message_type=message.message_type, connection_epoch=self.connection_epoch, retry_index=0, byte_count=receipt.actual_bytes_written)
+            self._event(event_type="data_send_attempt", message_id=message.message_id, payload_hash=self.pending[message.message_id].payload_sha256, sender_role=message.sender_id, receiver_role=message.receiver_id, logical_message_type=message.message_type, connection_epoch=self.connection_epoch, send_attempt=1, retry_index=0, pending_state="awaiting_ack", socket_write_completed=True, wire_byte_count=receipt.actual_bytes_written)
             ack = self.receive_ack(transport, message.message_id, reconnect=reconnect)
             return ack
         return outbound
@@ -196,14 +215,15 @@ class ApplicationAckSession:
                     self.missing_ack_count += 1
                     raise
                 self.reconnect_trigger_count += 1
-                self.connection_epoch += 1
                 transport = reconnect()
+                self.connection_epoch += 1
                 pending.connection_epoch = self.connection_epoch
+                self._event(event_type="connection_epoch_started", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=pending.sender, receiver_role=pending.receiver, logical_message_type=pending.message_type, connection_epoch=self.connection_epoch, pending_state="resending", wire_byte_count=0)
                 retry_msg = TransportMessage(pending.message_id, pending.message_type, pending.sender, pending.receiver, pending.payload)
                 receipt = transport.send(retry_msg)
                 pending.last_send_time = time.monotonic()
                 self.data_send_bytes += receipt.actual_bytes_written
-                self._event(event_type="data_reconnect_resend", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=pending.sender, receiver_role=pending.receiver, message_type=pending.message_type, connection_epoch=self.connection_epoch, retry_index=pending.retry_count, byte_count=receipt.actual_bytes_written)
+                self._event(event_type="pending_message_resent", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=pending.sender, receiver_role=pending.receiver, logical_message_type=pending.message_type, connection_epoch=self.connection_epoch, send_attempt=pending.retry_count + 2, retry_index=pending.retry_count, pending_state="awaiting_ack", socket_write_completed=True, wire_byte_count=receipt.actual_bytes_written)
                 frame = transport.receive_frame()
                 self.reconnect_success_count += 1
             else:
@@ -213,11 +233,12 @@ class ApplicationAckSession:
                     self.missing_ack_count += 1
                     raise
                 pending.retry_count += 1
+                self._event(event_type="pending_message_retry_scheduled", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=pending.sender, receiver_role=pending.receiver, logical_message_type=pending.message_type, connection_epoch=self.connection_epoch, retry_index=pending.retry_count, pending_state="retry_scheduled", wire_byte_count=0)
                 retry_msg = TransportMessage(pending.message_id, pending.message_type, pending.sender, pending.receiver, pending.payload)
                 receipt = transport.send(retry_msg)
                 pending.last_send_time = time.monotonic()
                 self.data_send_bytes += receipt.actual_bytes_written
-                self._event(event_type="data_retry_sent", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=pending.sender, receiver_role=pending.receiver, message_type=pending.message_type, connection_epoch=self.connection_epoch, retry_index=pending.retry_count, byte_count=receipt.actual_bytes_written)
+                self._event(event_type="data_send_attempt", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=pending.sender, receiver_role=pending.receiver, logical_message_type=pending.message_type, connection_epoch=self.connection_epoch, send_attempt=pending.retry_count + 1, retry_index=pending.retry_count, pending_state="awaiting_ack", socket_write_completed=True, wire_byte_count=receipt.actual_bytes_written)
                 frame = transport.receive_frame()
                 self.retry_success_count += 1
         msg = frame.message
@@ -229,18 +250,19 @@ class ApplicationAckSession:
             raise RuntimeError("ACK does not match pending message")
         self.ack_receive_bytes += frame.actual_bytes_read
         self.ack_received_count += 1
-        pending.state = "acked"
-        self.pending.pop(message_id, None)
         self._event(event_type="ack_received", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=str(data.get("sender_role")), receiver_role=str(data.get("receiver_role")), message_type="ACK", connection_epoch=self.connection_epoch, retry_index=pending.retry_count, byte_count=frame.actual_bytes_read)
+        pending.state = "acked"
+        self._event(event_type="pending_message_acked", message_id=message_id, payload_hash=pending.payload_sha256, sender_role=pending.sender, receiver_role=pending.receiver, logical_message_type=pending.message_type, connection_epoch=self.connection_epoch, pending_state="acked", wire_byte_count=0)
+        self.pending.pop(message_id, None)
         return msg
 
-    def receive_data_and_ack(self, transport: TcpSocketTransport) -> tuple[TransportMessage, bool]:
+    def receive_data(self, transport: TcpSocketTransport) -> ReceivedData:
         frame = transport.receive_frame()
         msg = frame.message
         if msg.message_type == "ACK":
             raise RuntimeError("ACK-of-ACK is prohibited")
         if not message_requires_ack(msg.message_type):
-            return msg, False
+            return ReceivedData(msg, msg.message_id, payload_sha256(msg.payload), False, self.connection_epoch)
         self.data_receive_bytes += frame.actual_bytes_read
         body = json.loads(msg.payload.decode("utf-8"))
         meta = body.get("_ack", {})
@@ -248,26 +270,39 @@ class ApplicationAckSession:
         ph = str(meta.get("payload_sha256") or payload_sha256(msg.payload))
         key = (self.session_id, msg.sender_id, message_id)
         duplicate = key in self.dedupe
+        self._event(event_type="data_frame_received", message_id=message_id, payload_hash=ph, sender_role=msg.sender_id, receiver_role=msg.receiver_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, is_duplicate=duplicate, wire_byte_count=frame.actual_bytes_read)
         if duplicate:
             self.duplicate_data_message_count += 1
+            self._event(event_type="data_frame_duplicate_seen", message_id=message_id, payload_hash=ph, sender_role=msg.sender_id, receiver_role=msg.receiver_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, is_duplicate=True, wire_byte_count=0)
+            self._event(event_type="dedupe_hit", message_id=message_id, payload_hash=ph, sender_role=msg.sender_id, receiver_role=msg.receiver_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, is_duplicate=True, wire_byte_count=0)
         else:
             if len(self.dedupe) >= self.dedupe_limit:
                 self.dedupe.pop(next(iter(self.dedupe)))
             self.dedupe[key] = ph
-            self.application_dispatch[message_id] = self.application_dispatch.get(message_id, 0) + 1
+            self._event(event_type="data_frame_first_seen", message_id=message_id, payload_hash=ph, sender_role=msg.sender_id, receiver_role=msg.receiver_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, is_duplicate=False, wire_byte_count=0)
+        return ReceivedData(msg, message_id, ph, duplicate, self.connection_epoch)
+
+    def dispatch_started(self, received: ReceivedData) -> None:
+        count = self.application_dispatch.get(received.message_id, 0) + 1
+        self.application_dispatch[received.message_id] = count
+        if count > 1:
+            self.duplicate_application_dispatch_count += 1
+        self._event(event_type="application_dispatch_started", message_id=received.message_id, payload_hash=received.payload_hash, sender_role=received.message.sender_id, receiver_role=received.message.receiver_id, logical_message_type=received.message.message_type, connection_epoch=received.connection_epoch, dispatch_index=count, is_duplicate=received.duplicate, wire_byte_count=0)
+
+    def dispatch_completed(self, received: ReceivedData) -> None:
+        self._event(event_type="application_dispatch_completed", message_id=received.message_id, payload_hash=received.payload_hash, sender_role=received.message.sender_id, receiver_role=received.message.receiver_id, logical_message_type=received.message.message_type, connection_epoch=received.connection_epoch, dispatch_index=self.application_dispatch[received.message_id], is_duplicate=received.duplicate, wire_byte_count=0)
+
+    def acknowledge_after_dispatch(self, transport: TcpSocketTransport, received: ReceivedData) -> bool:
+        msg, message_id, ph = received.message, received.message_id, received.payload_hash
         if self.fault_injection.get("suppress_first_ack_for") == message_id and not self.fault_injection.get("_suppressed"):
             self.fault_injection["_suppressed"] = True
-            self.dedupe.pop(key, None)
-            self.application_dispatch.pop(message_id, None)
-            self._event(event_type="ack_suppressed_for_retry", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, message_type=msg.message_type, connection_epoch=self.connection_epoch, retry_index=0, byte_count=0)
-            return self.receive_data_and_ack(transport)
+            self._event(event_type="ack_suppressed_by_fault", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, fault_scenario_id="retry", wire_byte_count=0)
+            return False
         if self.fault_injection.get("close_before_ack_for") == message_id and not self.fault_injection.get("_closed"):
             self.fault_injection["_closed"] = True
-            self.dedupe.pop(key, None)
-            self.application_dispatch.pop(message_id, None)
-            self._event(event_type="connection_closed_before_ack", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, message_type=msg.message_type, connection_epoch=self.connection_epoch, retry_index=0, byte_count=0)
-            transport.close()
-            raise ConnectionError("deterministic close before ACK")
+            self._event(event_type="connection_closed_by_fault_before_ack", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, fault_scenario_id="reconnect", wire_byte_count=0)
+            self._event(event_type="connection_closed", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, fault_scenario_id="reconnect", close_reason="fault_before_ack", wire_byte_count=0)
+            transport.close(); raise ConnectionError("deterministic close before ACK")
         ack = TransportMessage(
             f"ack-{message_id}",
             "ACK",
@@ -275,11 +310,19 @@ class ApplicationAckSession:
             msg.sender_id,
             ack_payload(session_id=self.session_id, acked_message_id=message_id, sender_role=msg.receiver_id, receiver_role=msg.sender_id, acked_payload_sha256=ph, sequence_or_epoch=self.connection_epoch),
         )
+        self._event(event_type="ack_send_attempt", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, logical_message_type="ACK", connection_epoch=self.connection_epoch, wire_byte_count=0)
         receipt = transport.send(ack)
         self.ack_send_bytes += receipt.actual_bytes_written
         self.ack_sent_count += 1
-        self._event(event_type="ack_sent", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, message_type="ACK", connection_epoch=self.connection_epoch, retry_index=0, byte_count=receipt.actual_bytes_written)
-        return msg, duplicate
+        self._event(event_type="ack_send_completed", message_id=message_id, payload_hash=ph, sender_role=msg.receiver_id, receiver_role=msg.sender_id, logical_message_type="ACK", connection_epoch=self.connection_epoch, socket_write_completed=True, wire_byte_count=receipt.actual_bytes_written)
+        return True
+
+    def receive_data_and_ack(self, transport: TcpSocketTransport) -> tuple[TransportMessage, bool]:
+        received = self.receive_data(transport)
+        self.dispatch_started(received)
+        self.dispatch_completed(received)
+        self.acknowledge_after_dispatch(transport, received)
+        return received.message, received.duplicate
 
     def summary(self) -> dict[str, Any]:
         required = self.ack_sent_count if self.process_role.startswith("worker") else self.ack_received_count + len(self.pending)
@@ -299,6 +342,7 @@ class ApplicationAckSession:
             "reconnect_success_count": self.reconnect_success_count,
             "duplicate_data_message_count": self.duplicate_data_message_count,
             "duplicate_application_dispatch_count": self.duplicate_application_dispatch_count,
+            "application_dispatch_by_message": dict(self.application_dispatch),
             "data_send_bytes": self.data_send_bytes,
             "data_receive_bytes": self.data_receive_bytes,
             "ack_send_bytes": self.ack_send_bytes,
