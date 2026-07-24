@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-07-24 M11 V8R2 real-agent, byte-accounting, and Memory boundary
+
+110. V8R2 defines `protocol_total_bytes` as the sum of one `actual_bytes_written` value for every actual socket write.  A frame header and payload are included by that single write; ACK, retry, reconnect, and receiver-byte fields are audit and reconciliation data, not additional charges.  The broker/worker ACK path now supports an explicit canonical-CBOR action payload codec instead of treating CBOR as UTF-8 JSON.
+
+111. V8R2's real-agent criterion is process-local provider invocation: Planner, Solver, and Critic must each have a request trace containing worker ID, PID, request ID, input/state/prompt hashes, output/state-update hashes, logical endpoint, and token usage when supplied by the provider.  The broker routes TCP frames only and makes no provider call.  The public repair fixture is allowed solely to establish a visible Executor-failure -> Critic -> Solver-repair loop; it uses only a public Python syntax/interface check and never accesses official, hidden, or reference tests.
+
+112. `MemoryV2Record` is extended and V8R2 freezes `m11_v8r2_memory_policy.json` before execution.  Required public fields are algorithm family, edge-case tags, applicability conditions, reusable strategy, source task metadata, and provenance.  Scope isolation, writer future-task blindness, public-content filtering, failed-record rejection, and the fixed confidence/relevance/top-k/token thresholds are mandatory.  A Windows pass is evidence only: it cannot set `openeuler_v8r2_gate_passed` or `eligible_for_stage3_review`.
+
 ## 2026-07-22 M11 V7 openEuler Gate status boundary
 
 107. V7 production ACK integration is accepted for the next Stage 3 review only after the openEuler Gate result package SHA256 `94af96dd012e753e3eff13bd4d241bddaf7e58325d07a46bb988d93afe003059` matched locally and remotely, the result package security scan returned `valid=true`, and the extracted evidence reported production Golden, retry, reconnect, standalone ACK component, Golden, Unix Socket, Agent, StateVector, Memory, Sandbox, `tests/m11`, and full suite success. This establishes `openeuler_v7_gate_passed=true`, `production_ack_integrated=true`, `processed_dataset_provenance_verified=true`, and `eligible_for_stage3_review=true`; it does not establish Stage 3 ingestion, Freeze Candidate creation, Real Canary, or a formal 10-task experiment.

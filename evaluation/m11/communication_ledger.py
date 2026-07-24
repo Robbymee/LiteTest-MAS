@@ -31,7 +31,9 @@ class CommunicationLedger:
     transport_latency: float | str = "unavailable"
 
     def add_receipt(self, receipt: TransportReceipt) -> None:
-        self.application_wire_bytes += receipt.total_bytes_written + receipt.ack_bytes + receipt.retry_bytes
+        # A protocol byte is charged exactly once: at its actual socket write.
+        actual = receipt.actual_bytes_written or receipt.total_bytes_written
+        self.application_wire_bytes += actual
         self.frame_header_bytes += receipt.frame_header_bytes
         self.payload_bytes += receipt.payload_bytes
         self.ack_bytes += receipt.ack_bytes
@@ -43,4 +45,4 @@ class CommunicationLedger:
 
 
 def audit_no_double_count(receipts: list[TransportReceipt], protocol_total_bytes: int) -> bool:
-    return protocol_total_bytes == sum(r.total_bytes_written + r.ack_bytes + r.retry_bytes for r in receipts)
+    return protocol_total_bytes == sum(r.actual_bytes_written or r.total_bytes_written for r in receipts)

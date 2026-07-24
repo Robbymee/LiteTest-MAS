@@ -1,5 +1,13 @@
 # Status
 
+## 2026-07-24 M11 V8R2 Windows real-agent candidate gate
+
+V8R2 is isolated on `experiment/m11-v8r2-real-agent-cost-memory`.  The Windows-only candidate gate ran the frozen 15 public tasks in both Text and Canonical-CBOR Protocol modes against `local-llama31-8b-instruct` at the local logical endpoint.  Planner, Solver, and Critic made independent provider requests from separate TCP worker PIDs; each mode recorded 62 provider traces.  A fixed public repair fixture recorded an actual first-candidate public failure, Critic request, second Solver request, changed candidate hash, and final public syntax/interface pass.
+
+The evidence directory is `runs/m11/stage2_5_v8r2_windows_real_agent_20260724_attempt2/`.  The independent verifier reconstructed role traces, public repair-loop ordering, task membership, frozen Memory V2 policy, raw receipt accounting, manifest entries, and the evidence security scan from files rather than the gate summary.  It returned `local_independent_verification_valid=true`, `security.valid=true`, and `issue_count=0`.  Observed `protocol_total_bytes` were Text `232038` and Protocol `220419` (Protocol delta `-11619`, or `5.0074%` lower); these are bounded Windows observations, not an openEuler or general performance claim.
+
+This stage did not create a metadata commit, Freeze, Stage 3 entry, real canary, or formal experiment, and did not push, merge, or tag.  `openeuler_v8r2_gate_passed=false` and `eligible_for_stage3_review=false` remain required until the same frozen evidence is reproduced and independently verified on openEuler.
+
 ## 2026-07-22 M11 V7 openEuler production ACK Gate passed
 
 V7 commit `497e5364c32afdc344a63054c281b4b72cf043fa` with tree `34b8bf2ac6c6481e004c7c2d7fdc53dcf12563da` passed the openEuler Gate for production role-transport ACK integration. The local V7 bundle is `release/private/m11_openeuler_gate_bundle_v7_20260722.tar.gz`, size `9906004`, SHA256 `55b35ada5c1e57941d5a3128aa33ad72a0612409022091445a25102e8384bfbd`. The downloaded result package is `release/private/m11_openeuler_gate_results_v7_20260722.tar.gz`, size `40358`, SHA256 `94af96dd012e753e3eff13bd4d241bddaf7e58325d07a46bb988d93afe003059`; local and remote hashes match.

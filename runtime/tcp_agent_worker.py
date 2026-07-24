@@ -24,6 +24,27 @@ def _from_json(payload: bytes) -> dict[str, Any]:
     return json.loads(payload.decode("utf-8"))
 
 
+def _encode_body(value: dict[str, Any], codec: str) -> bytes:
+    if codec == "json":
+        return _json_bytes(value)
+    if codec == "canonical_cbor":
+        from protocol.codec.canonical_cbor import CanonicalCborCodec
+        return CanonicalCborCodec().encode(value)
+    raise ValueError(f"unsupported payload codec: {codec}")
+
+
+def _decode_body(payload: bytes, codec: str) -> dict[str, Any]:
+    if codec == "json":
+        return _from_json(payload)
+    if codec == "canonical_cbor":
+        from protocol.codec.canonical_cbor import CanonicalCborCodec
+        value = CanonicalCborCodec().decode(payload)
+        if not isinstance(value, dict):
+            raise ValueError("canonical CBOR body must decode to an object")
+        return value
+    raise ValueError(f"unsupported payload codec: {codec}")
+
+
 def _hash(value: Any) -> str:
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
@@ -37,6 +58,7 @@ def tcp_agent_worker_main(
     ack_enabled: bool = True,
     ack_fault_injection: dict[str, Any] | None = None,
     receiver_ledger_path: str | None = None,
+    action_payload_codec: str = "json",
 ) -> None:
     """Role-specific worker that receives all task messages over TCP.
 
@@ -52,7 +74,7 @@ def tcp_agent_worker_main(
     listener.settimeout(10)
     port = listener.getsockname()[1]
     control.send({"type": "listening", "role": role, "pid": os.getpid(), "port": port})
-    ack_session = ApplicationAckSession(session_id=f"m11-production-{role}", process_role=f"worker-{role}", fault_injection=ack_fault_injection or {}, event_ledger=TransportEventLedger(Path(receiver_ledger_path)) if receiver_ledger_path else None)
+    ack_session = ApplicationAckSession(session_id=f"m11-production-{role}", process_role=f"worker-{role}", fault_injection=ack_fault_injection or {}, event_ledger=TransportEventLedger(Path(receiver_ledger_path)) if receiver_ledger_path else None, application_payload_codec=action_payload_codec)
     backend = backend_factory()
     local_state: dict[str, Any] = {"role": role, "seen_messages": 0}
     deferred_responses: dict[str, TransportMessage] = {}
@@ -81,7 +103,8 @@ def tcp_agent_worker_main(
                     transport.close()
                     break
                 message = received.message
-                body = _from_json(message.payload)
+                codec = action_payload_codec if message.message_type in {"ACTION", "STATE", "MEMORY"} else "json"
+                body = _decode_body(message.payload, codec)
                 if message.message_type == "SHUTDOWN":
                     transport.send(
                         TransportMessage(
@@ -177,7 +200,7 @@ def tcp_agent_worker_main(
                     "ACTION",
                     agent_id,
                     "broker",
-                    _json_bytes({"payload": output_payload, "trace": trace}),
+                    _encode_body({"payload": output_payload, "trace": trace}, action_payload_codec),
                 )
                 if ack_enabled:
                     deferred_responses[delivery.message_id] = response_message

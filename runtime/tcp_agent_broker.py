@@ -21,10 +21,31 @@ def _from_json(payload: bytes) -> dict[str, Any]:
     return json.loads(payload.decode("utf-8"))
 
 
+def _encode_body(value: dict[str, Any], codec: str) -> bytes:
+    if codec == "json":
+        return _json_bytes(value)
+    if codec == "canonical_cbor":
+        from protocol.codec.canonical_cbor import CanonicalCborCodec
+        return CanonicalCborCodec().encode(value)
+    raise ValueError(f"unsupported payload codec: {codec}")
+
+
+def _decode_body(payload: bytes, codec: str) -> dict[str, Any]:
+    if codec == "json":
+        return _from_json(payload)
+    if codec == "canonical_cbor":
+        from protocol.codec.canonical_cbor import CanonicalCborCodec
+        value = CanonicalCborCodec().decode(payload)
+        if not isinstance(value, dict):
+            raise ValueError("canonical CBOR body must decode to an object")
+        return value
+    raise ValueError(f"unsupported payload codec: {codec}")
+
+
 class TcpAgentBroker:
     """Broker that routes role messages through TCP and never calls provider."""
 
-    def __init__(self, backend_factory: Any, *, timeout: float = 10.0, ack_enabled: bool = True, fault_injection: dict[str, Any] | None = None, event_ledger_paths: dict[str, dict[str, str]] | None = None) -> None:
+    def __init__(self, backend_factory: Any, *, timeout: float = 10.0, ack_enabled: bool = True, fault_injection: dict[str, Any] | None = None, event_ledger_paths: dict[str, dict[str, str]] | None = None, provider_endpoint_logical_name: str = "mock-provider", action_payload_codec: str = "json") -> None:
         self.backend_factory = backend_factory
         self.timeout = timeout
         self.ack_enabled = ack_enabled
@@ -35,12 +56,14 @@ class TcpAgentBroker:
         self.receipts: list[dict[str, Any]] = []
         self.ack_sessions: dict[str, ApplicationAckSession] = {}
         self.event_ledger_paths = event_ledger_paths or {}
+        self.provider_endpoint_logical_name = provider_endpoint_logical_name
+        self.action_payload_codec = action_payload_codec
 
     def start_worker(self, role: str) -> int:
         parent, child = Pipe()
         worker_faults = self.fault_injection.get("workers", {}).get(role, {})
         paths = self.event_ledger_paths.get(role, {})
-        proc = Process(target=tcp_agent_worker_main, args=(role, role.lower(), child, self.backend_factory, "mock-provider", self.ack_enabled, worker_faults, paths.get("receiver")), daemon=True)
+        proc = Process(target=tcp_agent_worker_main, args=(role, role.lower(), child, self.backend_factory, self.provider_endpoint_logical_name, self.ack_enabled, worker_faults, paths.get("receiver"), self.action_payload_codec), daemon=True)
         proc.start()
         ready = parent.recv()
         if ready.get("type") != "listening":
@@ -50,7 +73,7 @@ class TcpAgentBroker:
         sock.connect(("127.0.0.1", int(ready["port"])))
         transport = TcpSocketTransport(sock, connection_id=f"broker-{role}-{ready['port']}", peer_pid=int(ready["pid"]))
         self.workers[role] = {"process": proc, "control": parent, "transport": transport, "pid": int(ready["pid"]), "port": int(ready["port"]), "epoch": 0}
-        self.ack_sessions[role] = ApplicationAckSession(session_id=f"m11-production-{role}", process_role="broker", fault_injection=self.fault_injection.get("broker", {}), event_ledger=TransportEventLedger(Path(paths["sender"])) if paths.get("sender") else None)
+        self.ack_sessions[role] = ApplicationAckSession(session_id=f"m11-production-{role}", process_role="broker", fault_injection=self.fault_injection.get("broker", {}), event_ledger=TransportEventLedger(Path(paths["sender"])) if paths.get("sender") else None, application_payload_codec=self.action_payload_codec)
         session = self.ack_sessions[role]
         session._event(event_type="connection_opened", sender_role="broker", receiver_role=role.lower(), connection_epoch=0, fault_scenario_id="none", wire_byte_count=0)
         session._event(event_type="connection_epoch_started", sender_role="broker", receiver_role=role.lower(), connection_epoch=0, fault_scenario_id="none", wire_byte_count=0)
@@ -80,7 +103,8 @@ class TcpAgentBroker:
         transport: TcpSocketTransport = worker["transport"]
         ack_session = self.ack_sessions[role]
         message_id = f"broker-{role}-{len(self.route_trace) + 1}"
-        outbound = TransportMessage(message_id, message_type, "broker", role.lower(), _json_bytes(payload))
+        codec = self.action_payload_codec if message_type in {"ACTION", "STATE", "MEMORY"} else "json"
+        outbound = TransportMessage(message_id, message_type, "broker", role.lower(), _encode_body(payload, codec))
         receipt = transport.send(outbound) if not (self.ack_enabled and message_requires_ack(message_type)) else None
         if self.ack_enabled and message_requires_ack(message_type):
             ack_session.send_message(transport, outbound, reconnect=lambda: self._reconnect_worker(role))
@@ -89,7 +113,7 @@ class TcpAgentBroker:
         received = transport.receive_frame()
         if self.ack_enabled and message_requires_ack(received.message.message_type):
             ack_session.data_receive_bytes += received.actual_bytes_read
-            body = _from_json(received.message.payload)
+            body = _decode_body(received.message.payload, self.action_payload_codec)
             meta = body.get("_ack", {}) if isinstance(body, dict) else {}
             response_id = str(meta.get("message_id") or received.message.message_id)
             ph = str(meta.get("payload_sha256") or "")
@@ -106,7 +130,8 @@ class TcpAgentBroker:
             ack_session.ack_send_bytes += ack_receipt.actual_bytes_written
             ack_session.ack_sent_count += 1
         self.receipts.append({**receipt.as_dict(), "receiver_actual_bytes_read": received.actual_bytes_read})
-        response = _from_json(received.message.payload)
+        response_codec = self.action_payload_codec if received.message.message_type in {"ACTION", "STATE", "MEMORY"} else "json"
+        response = _decode_body(received.message.payload, response_codec)
         self.route_trace.append(
             {
                 "role": role,
@@ -127,6 +152,7 @@ class TcpAgentBroker:
     def shutdown(self) -> dict[str, Any]:
         worker_receipts: list[dict[str, Any]] = []
         worker_ack_summaries: list[dict[str, Any]] = []
+        broker_transport_receipts: list[dict[str, Any]] = []
         for role, worker in list(self.workers.items()):
             try:
                 self._send_and_receive(role, "SHUTDOWN", {"role": role})
@@ -146,4 +172,5 @@ class TcpAgentBroker:
                 worker["transport"].close()
                 self.ack_sessions[role]._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=int(worker["epoch"]), close_reason="normal_shutdown", wire_byte_count=0)
                 control.close()
-        return {"worker_receipts": worker_receipts, "broker_receipts": self.receipts, "worker_ack_summaries": worker_ack_summaries, "broker_ack_summaries": {role: s.summary() for role, s in self.ack_sessions.items()}}
+                broker_transport_receipts.extend(item.as_dict() for item in worker["transport"].receipts)
+        return {"worker_receipts": worker_receipts, "broker_receipts": self.receipts, "broker_transport_receipts": broker_transport_receipts, "worker_ack_summaries": worker_ack_summaries, "broker_ack_summaries": {role: s.summary() for role, s in self.ack_sessions.items()}}

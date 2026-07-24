@@ -25,6 +25,28 @@ def _payload(value: dict[str, Any]) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
 
+def _decode_application_payload(payload: bytes, codec: str) -> dict[str, Any]:
+    if codec == "json":
+        value = json.loads(payload.decode("utf-8")) if payload else {}
+    elif codec == "canonical_cbor":
+        from protocol.codec.canonical_cbor import CanonicalCborCodec
+        value = CanonicalCborCodec().decode(payload) if payload else {}
+    else:
+        raise ValueError(f"unsupported application payload codec: {codec}")
+    if not isinstance(value, dict):
+        raise ValueError("application payload must be an object")
+    return value
+
+
+def _encode_application_payload(value: dict[str, Any], codec: str) -> bytes:
+    if codec == "json":
+        return _payload(value)
+    if codec == "canonical_cbor":
+        from protocol.codec.canonical_cbor import CanonicalCborCodec
+        return CanonicalCborCodec().encode(value)
+    raise ValueError(f"unsupported application payload codec: {codec}")
+
+
 def _hash_values(values: list[str]) -> str:
     return hashlib.sha256("\n".join(sorted(values)).encode("utf-8")).hexdigest()
 
@@ -120,6 +142,7 @@ class ApplicationAckSession:
         dedupe_limit: int = 512,
         fault_injection: dict[str, Any] | None = None,
         event_ledger: TransportEventLedger | None = None,
+        application_payload_codec: str = "json",
     ) -> None:
         self.session_id = session_id
         self.process_role = process_role
@@ -149,6 +172,7 @@ class ApplicationAckSession:
         self.ack_receive_bytes = 0
         self.connection_epoch = 0
         self.event_ledger = event_ledger or TransportEventLedger()
+        self.application_payload_codec = application_payload_codec
 
     def _event(self, **fields: Any) -> None:
         if "payload_hash" in fields:
@@ -170,7 +194,7 @@ class ApplicationAckSession:
         self.events.append(safe)
 
     def prepare_payload(self, message: TransportMessage) -> bytes:
-        body = json.loads(message.payload.decode("utf-8")) if message.payload else {}
+        body = _decode_application_payload(message.payload, self.application_payload_codec)
         if isinstance(body, dict):
             body.setdefault("_ack", {})
             body["_ack"].update(
@@ -181,7 +205,7 @@ class ApplicationAckSession:
                     "ack_required": message_requires_ack(message.message_type),
                 }
             )
-            return _payload(body)
+            return _encode_application_payload(body, self.application_payload_codec)
         return message.payload
 
     def send_message(self, transport: TcpSocketTransport, message: TransportMessage, *, require_ack: bool | None = None, reconnect: Any | None = None) -> TransportMessage:
@@ -264,7 +288,7 @@ class ApplicationAckSession:
         if not message_requires_ack(msg.message_type):
             return ReceivedData(msg, msg.message_id, payload_sha256(msg.payload), False, self.connection_epoch)
         self.data_receive_bytes += frame.actual_bytes_read
-        body = json.loads(msg.payload.decode("utf-8"))
+        body = _decode_application_payload(msg.payload, self.application_payload_codec)
         meta = body.get("_ack", {})
         message_id = str(meta.get("message_id") or msg.message_id)
         ph = str(meta.get("payload_sha256") or payload_sha256(msg.payload))
