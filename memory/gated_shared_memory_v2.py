@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import time
 from dataclasses import dataclass, asdict
@@ -70,6 +71,11 @@ class MemoryV2Record:
     edge_case_tags: tuple[str, ...] = ()
     applicability_conditions: tuple[str, ...] = ()
     reusable_strategy: str = ""
+    source_result: str = ""
+    summarizer_request_sha256: str = ""
+    summarizer_response_sha256: str = ""
+    sanitization_status: str = "not_checked"
+    memory_record_sha256: str = ""
 
     @property
     def token_count(self) -> int:
@@ -97,16 +103,20 @@ class GatedSharedMemoryV2:
             if not isinstance(value, str) or any(blocked in value.lower() for blocked in _BLOCKED):
                 raise ValueError("unsafe memory content")
 
-    def write(self, *, source_agent: str, created_at: str, task_topic: str, summary: str, tags: Iterable[str], task_type: str, provenance: str, confidence: float, success_status: str, source_task_id: str, algorithm_family: str = "", edge_case_tags: Iterable[str] = (), applicability_conditions: Iterable[str] = (), reusable_strategy: str = "") -> MemoryV2Record:
+    def write(self, *, source_agent: str, created_at: str, task_topic: str, summary: str, tags: Iterable[str], task_type: str, provenance: str, confidence: float, success_status: str, source_task_id: str, algorithm_family: str = "", edge_case_tags: Iterable[str] = (), applicability_conditions: Iterable[str] = (), reusable_strategy: str = "", source_result: str = "", summarizer_request_sha256: str = "", summarizer_response_sha256: str = "", sanitization_status: str = "not_checked") -> MemoryV2Record:
         """写入成功或失败经验；失败经验保留标记但默认不会被检索接受。"""
         if success_status not in {"success", "failure"} or not 0 <= confidence <= 1:
             raise ValueError("invalid memory status or confidence")
         tag_values = tuple(sorted(set(str(tag) for tag in tags)))
         edge_values = tuple(sorted(set(str(tag) for tag in edge_case_tags)))
         conditions = tuple(sorted(set(str(value) for value in applicability_conditions)))
-        self.check_public((source_agent, created_at, task_topic, summary, *tag_values, task_type, provenance, source_task_id, algorithm_family, *edge_values, *conditions, reusable_strategy))
+        self.check_public((source_agent, created_at, task_topic, summary, *tag_values, task_type, provenance, source_task_id, algorithm_family, *edge_values, *conditions, reusable_strategy, source_result, sanitization_status))
         self._counter += 1
-        record = MemoryV2Record(f"mem2_{self._counter:04d}", source_agent, created_at, task_topic, summary, tag_values, self.task_group, task_type, provenance, confidence, success_status, 0, None, dataset=self.dataset, seed=self.seed, experiment_id=self.experiment_id, source_task_id=source_task_id, algorithm_family=algorithm_family, edge_case_tags=edge_values, applicability_conditions=conditions, reusable_strategy=reusable_strategy)
+        record = MemoryV2Record(f"mem2_{self._counter:04d}", source_agent, created_at, task_topic, summary, tag_values, self.task_group, task_type, provenance, confidence, success_status, 0, None, dataset=self.dataset, seed=self.seed, experiment_id=self.experiment_id, source_task_id=source_task_id, algorithm_family=algorithm_family, edge_case_tags=edge_values, applicability_conditions=conditions, reusable_strategy=reusable_strategy, source_result=source_result, summarizer_request_sha256=summarizer_request_sha256, summarizer_response_sha256=summarizer_response_sha256, sanitization_status=sanitization_status)
+        # Hash the complete record while the hash field is empty.  This avoids
+        # an impossible self-referential digest while binding every other
+        # public record field.
+        record.memory_record_sha256 = hashlib.sha256(repr(asdict(record)).encode("utf-8")).hexdigest()
         self._records.append(record)
         self.metrics.memory_write_count += 1
         if success_status == "success":

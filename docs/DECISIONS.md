@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-07-25 M11 V8R2 formal Windows evidence boundary
+
+113. The 2026-07-25 V8R2 formal Windows run is a new public-evidence run, not a replacement for the 2026-07-24 preliminary values.  All four ablations use Canonical-CBOR at runtime; Text and Protocol costs are measured only by replaying the exact Full logical-message sequence and requiring equal logical payload hashes.
+
+114. Public Executor vectors are hand-authored from public descriptions/signatures and are excluded from all agent prompts.  Formal evidence persists only public test metadata and hashes, never candidate source, raw provider text, hidden/official tests, paths, credentials, or traceback.  A natural repair occurred in the formal task sequence; consequently no artificial repair diagnostic contributes to any formal metric.
+
+115. A formal run is invalid if concurrent runners can write the same output directory.  The interrupted concurrent directories are retained as invalid diagnostics and excluded from all summaries.  A later run must first confirm that no earlier runner PID remains active.  Only `stage2_5_v8r2_windows_formal_20260725` is the valid Windows evidence directory for this milestone.
+
 ## 2026-07-24 M11 V8R2 real-agent, byte-accounting, and Memory boundary
 
 110. V8R2 defines `protocol_total_bytes` as the sum of one `actual_bytes_written` value for every actual socket write.  A frame header and payload are included by that single write; ACK, retry, reconnect, and receiver-byte fields are audit and reconciliation data, not additional charges.  The broker/worker ACK path now supports an explicit canonical-CBOR action payload codec instead of treating CBOR as UTF-8 JSON.

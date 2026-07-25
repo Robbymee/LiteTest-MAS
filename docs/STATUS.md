@@ -1,5 +1,13 @@
 # Status
 
+## 2026-07-25 M11 V8R2 Windows formal public-evidence run
+
+The isolated Windows formal evidence run is `runs/m11/stage2_5_v8r2_windows_formal_20260725/`.  It freezes fifteen public tasks, public task-level Executor vectors, model settings, Memory V2 policy, and Canonical-CBOR ablation transport.  It contains four independently executed groups: Full, No Critic, No Retriever, and No Memory.  The Full group recorded a natural public-test repair path (eight first-attempt failures; two repairs succeeded), so no fault-injection diagnostic was used.
+
+The raw-artifact verifier returned `valid=true`: task-level public Executor schema, worker/PID/request traces, two-attempt bound, ablation invariants, Memory time/scope isolation, Text/Protocol logical payload parity, unique socket-write accounting, manifest, and security scan all passed.  The measured Full value was `68820` actual socket-write bytes.  The same Full logical message flow replayed as Text used `25272` bytes and Canonical-CBOR Protocol used `23586` bytes (`-6.6714%`).  The observed final success rates were Full `0.6000`, No Critic `0.6667`, No Retriever `0.6667`, and No Memory `0.6667`; these are bounded observations, not a general-quality claim.
+
+The evidence archive passed its path-safety audit (`35` members, no invalid members; SHA256 `e42986d8397a39385d41ecff91db11b121c94725c86a3bda48e4d5fea55d8343`).  This Windows-only evidence does not start openEuler, Stage 3, Freeze, Canary, or a ten-task experiment; `openeuler_v8r2_gate_passed=false` and `eligible_for_stage3_review=false` remain unchanged pending a separately authorized openEuler reproduction.
+
 ## 2026-07-24 M11 V8R2 Windows real-agent candidate gate
 
 V8R2 is isolated on `experiment/m11-v8r2-real-agent-cost-memory`.  The Windows-only candidate gate ran the frozen 15 public tasks in both Text and Canonical-CBOR Protocol modes against `local-llama31-8b-instruct` at the local logical endpoint.  Planner, Solver, and Critic made independent provider requests from separate TCP worker PIDs; each mode recorded 62 provider traces.  A fixed public repair fixture recorded an actual first-candidate public failure, Critic request, second Solver request, changed candidate hash, and final public syntax/interface pass.

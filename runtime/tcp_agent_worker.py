@@ -79,6 +79,7 @@ def tcp_agent_worker_main(
     local_state: dict[str, Any] = {"role": role, "seen_messages": 0}
     deferred_responses: dict[str, TransportMessage] = {}
     transport: TcpSocketTransport | None = None
+    all_receipts: list[dict[str, Any]] = []
     connection_epoch = -1
     shutdown_requested = False
     try:
@@ -100,7 +101,9 @@ def tcp_agent_worker_main(
                         duplicate = False
                 except (ConnectionError, OSError):
                     ack_session._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=connection_epoch, close_reason="peer_closed", wire_byte_count=0)
+                    all_receipts.extend(receipt.as_dict() for receipt in transport.receipts)
                     transport.close()
+                    transport = None
                     break
                 message = received.message
                 codec = action_payload_codec if message.message_type in {"ACTION", "STATE", "MEMORY"} else "json"
@@ -214,7 +217,9 @@ def tcp_agent_worker_main(
                 else:
                     transport.send(response_message)
     finally:
-        control.send({"type": "exited", "role": role, "pid": os.getpid(), "receipts": [r.as_dict() for r in transport.receipts] if transport else [], "ack_summary": ack_session.summary() if ack_enabled else {}})
+        if transport:
+            all_receipts.extend(receipt.as_dict() for receipt in transport.receipts)
+        control.send({"type": "exited", "role": role, "pid": os.getpid(), "receipts": all_receipts, "ack_summary": ack_session.summary() if ack_enabled else {}})
         if transport:
             ack_session._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=max(connection_epoch, 0), close_reason="normal_shutdown", wire_byte_count=0)
             transport.close()
