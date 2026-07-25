@@ -1,5 +1,9 @@
 # Decisions
 
+## 2026-07-26 M11 V8R3R4 cross-platform acceptance
+
+R3R4 replaces R3R3 as the accepted V8R3 dual-platform result. It uses the same frozen tasks, public Executor tests, model settings, runtime, transport, StateVector, and Memory policy as R3R3; the sole evidence-infrastructure correction is CRLF-to-LF normalization when hashing UTF-8 frozen inputs. Both Windows and openEuler raw verifiers returned `valid=true`; their normalized input manifests match, and the downloaded openEuler archive passed an independent Windows verifier and a safe-tar audit. Therefore `openeuler_v8r3_gate_passed=true` and `eligible_for_stage3_review=true` are justified. This does not start Stage 3 or claim native openEuler inference: the provider remains Windows-hosted and remote.
+
 ## 2026-07-25 M11 V8R3R3 cross-platform input-hash boundary
 
 The R3R3 Windows and openEuler runs each passed their raw-artifact verifier, and the downloaded openEuler archive passed an independent Windows verification using the exact Git context bundled for Linux. Cross-platform promotion remains blocked: five UTF-8 input files had different raw-byte SHA256 values because the Windows checkout used CRLF while the Linux bundle used LF. This is an evidence-manifest portability defect, not a task, protocol, StateVector, Memory, or security failure. R3R3 remains preserved as diagnostic evidence and cannot set `openeuler_v8r3_gate_passed` or `eligible_for_stage3_review`.

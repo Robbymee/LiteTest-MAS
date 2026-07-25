@@ -1,5 +1,13 @@
 # Status
 
+## 2026-07-26 M11 V8R3R4 dual-platform formal acceptance
+
+R3R4 is the accepted V8R3 result. The Windows run is `runs/m11/stage2_5_v8r3r4_windows_formal_20260725/`; the independently imported openEuler result is `runs/m11/stage2_5_v8r3r4_openeuler_formal_20260725_import/stage2_5_v8r3r4_openeuler_formal_20260725/`. Both raw-artifact verifiers returned `valid=true`, both security audits returned `valid=true`, and the normalized freeze input manifests, family order, and group definitions are identical.
+
+The openEuler result archive is `release/private/m11_openeuler_v8r3r4_results_20260725.tar.gz`, size `239190`, SHA256 `db097c5658e269d08387190d2a7608de68eb5d73905aacedfec07136996c81a7`. Its 47 tar members passed the path/type security audit. On both platforms, Text/Protocol logical inputs match, sender/receiver accounting reconciles, StateVector is used in Solver, and PSM records nonzero Memory injection and reuse. The provider topology is explicitly Windows-hosted remote inference; this is an openEuler runner/protocol reproduction, not native Linux model loading.
+
+`openeuler_v8r3_gate_passed=true` and `eligible_for_stage3_review=true`. `metadata_commit_created=false`, `stage3_started=false`, `freeze_created=false`, `real_canary_started=false`, `ten_task_experiment_started=false`, and `push_merge_tag_status=none` remain unchanged.
+
 ## 2026-07-25 M11 V8R3R3 openEuler reproduction diagnostic
 
 R3R3 completed all four frozen groups on Windows and openEuler 24.03-LTS-SP3. Each platform's raw-artifact verifier returned `valid=true`; the openEuler result archive is SHA256 `42fc84ddf18b557efedf4ec8f7a5126a28c289386c8b3e2848b918a3388dc604`, has 47 safe tar members, and was independently rechecked on Windows with the exact bundled Linux Git context. However, cross-platform promotion is blocked because five text input manifest entries differ only in raw CRLF/LF bytes. R3R3 therefore remains a preserved diagnostic result: `openeuler_v8r3_gate_passed=false` and `eligible_for_stage3_review=false`.
