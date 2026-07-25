@@ -7,7 +7,11 @@ from pathlib import Path
 from typing import Any
 
 _BAD_KEY = re.compile(r"^(payload|raw_payload|request_body|response_body|candidate|memory_text|prompt|completion|secret|token|password|private_key|absolute_path|host|ip_address)$", re.I)
-_BAD_VALUE = re.compile(r"(?:[A-Za-z]:\\|/home/|/Users/|\b(?:\d{1,3}\.){3}\d{1,3}\b|BEGIN (?:RSA )?PRIVATE KEY)")
+# An IPv4 address must be delimited from version/package characters.  Kernel
+# releases such as ``6.6.0-132.0.0.111.oe2403sp3`` are public platform
+# identity, not a network address, while a standalone ``192.168.77.2`` is
+# still prohibited from public evidence.
+_BAD_VALUE = re.compile(r"(?:[A-Za-z]:\\|/home/|/Users/|(?<![A-Za-z0-9_.-])(?:\d{1,3}\.){3}\d{1,3}(?![A-Za-z0-9_.-])|BEGIN (?:RSA )?PRIVATE KEY)")
 _ALLOWED = {"payload_sha256", "wire_byte_count"}
 
 

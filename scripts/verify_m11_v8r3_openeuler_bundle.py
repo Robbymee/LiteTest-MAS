@@ -20,11 +20,11 @@ def main() -> int:
         root = Path(raw)
         with tarfile.open(args.bundle, "r:gz") as archive:
             members = archive.getmembers(); tops = {item.name.split("/", 1)[0] for item in members if item.name}
-            if tops != {"m11_openeuler_v8r3r2_bundle_20260725"}: errors.append("top_level")
+            if tops != {"m11_openeuler_v8r3r3_bundle_20260725"}: errors.append("top_level")
             for item in members:
                 if item.name.startswith("/") or ".." in Path(item.name).parts or item.issym() or item.islnk() or item.isdev() or item.isfifo(): errors.append("unsafe_member"); break
             archive.extractall(root, filter="data")
-        bundle = root / "m11_openeuler_v8r3r2_bundle_20260725"
+        bundle = root / "m11_openeuler_v8r3r3_bundle_20260725"
         for line in (bundle / "CHECKSUMS.sha256").read_text(encoding="utf-8").splitlines():
             expected, rel = line.split("  ", 1); path = bundle / rel
             if not path.is_file() or digest(path) != expected: errors.append("checksum:" + rel)

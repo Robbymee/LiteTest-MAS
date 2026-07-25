@@ -19,7 +19,10 @@ if str(ROOT) not in sys.path:
 
 from scripts.build_m11_portable_git_context import build_context
 
-STAGE = "m11_openeuler_v8r3r2_bundle_20260725"
+# R3R3 is an evidence-only rerun of the unchanged V8R3 freeze after fixing a
+# platform-release false positive in the public-evidence scanner.  It must not
+# overwrite the invalid R3R2 result or be labelled as that result.
+STAGE = "m11_openeuler_v8r3r3_bundle_20260725"
 LOCK = ("cbor2==5.6.5", "pytest==9.0.3")
 REQUIRED_WHEELS = {
     "cbor2-5.6.5-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
@@ -72,8 +75,8 @@ set -Eeuo pipefail
 BUNDLE_ROOT="$(cd -- "$(dirname -- "${{BASH_SOURCE[0]}}")" >/dev/null 2>&1 && pwd -P)"
 SOURCE_ROOT="$BUNDLE_ROOT/source"
 SITE_ROOT="$BUNDLE_ROOT/.runtime_site"
-OUT="$BUNDLE_ROOT/output/stage2_5_v8r3r2_openeuler_formal_20260725"
-RESULT="$BUNDLE_ROOT/m11_openeuler_v8r3r2_results_20260725.tar.gz"
+OUT="$BUNDLE_ROOT/output/stage2_5_v8r3r3_openeuler_formal_20260725"
+RESULT="$BUNDLE_ROOT/m11_openeuler_v8r3r3_results_20260725.tar.gz"
 PYTHON_BIN="${{PYTHON_BIN:-$(command -v python3 || true)}}"
 [ -n "$PYTHON_BIN" ] || {{ echo 'python3 not found' >&2; exit 127; }}
 [ -n "${{M11_V8R2_LLM_BASE_URL:-}}" ] || {{ echo 'M11_V8R2_LLM_BASE_URL is required' >&2; exit 2; }}
@@ -114,7 +117,7 @@ def main() -> int:
         write(bundle / "requirements/platform.txt", "OS=openEuler 24.03-LTS-SP3\nPython=3.11\nArchitecture=x86_64\n")
         write(bundle / "run_v8r3r2_openeuler.sh", runner_script()); (bundle / "run_v8r3r2_openeuler.sh").chmod(0o755)
         write(bundle / "WHEELHOUSE_MANIFEST.json", json.dumps({"schema": "m11.v8r3.wheelhouse.v1", "platform": "manylinux_2_17_x86_64", "python_abi": "cp311", "wheels": wheel_manifest}, indent=2, sort_keys=True) + "\n")
-        manifest = {"schema": "m11.v8r3.bundle.v1", "stage": STAGE, "source_commit": commit, "source_tree": tree, "portable_git_context": context, "wheelhouse_manifest_sha256": digest(bundle / "WHEELHOUSE_MANIFEST.json"), "provider_topology": "windows_hosted_provider_remote_client", "result_filename": "m11_openeuler_v8r3r2_results_20260725.tar.gz", "stage3_started": False, "freeze_created": False, "real_canary_started": False, "ten_task_experiment_started": False, "push_merge_tag_status": "none"}
+        manifest = {"schema": "m11.v8r3.bundle.v1", "stage": STAGE, "source_commit": commit, "source_tree": tree, "portable_git_context": context, "wheelhouse_manifest_sha256": digest(bundle / "WHEELHOUSE_MANIFEST.json"), "provider_topology": "windows_hosted_provider_remote_client", "result_filename": "m11_openeuler_v8r3r3_results_20260725.tar.gz", "stage3_started": False, "freeze_created": False, "real_canary_started": False, "ten_task_experiment_started": False, "push_merge_tag_status": "none"}
         write(bundle / "MANIFEST.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         checksums = [f"{digest(path)}  {path.relative_to(bundle).as_posix()}" for path in sorted(bundle.rglob("*")) if path.is_file() and path.name != "CHECKSUMS.sha256"]
         write(bundle / "CHECKSUMS.sha256", "\n".join(checksums) + "\n")
