@@ -553,3 +553,9 @@ V8R3R2 在独立 worktree `experiment/m11-v8r3-linux-ready-formal` 完成 Window
 bundle 包含 portable Git context、V8R3R2 runner/verifier、精确离线 lock（`cbor2==5.6.5`、`pytest==9.0.3`）及来自既有 openEuler V7 Gate 验证目录的 7 个 CPython 3.11 manylinux x86_64 wheel。构建时逐 wheel ZIP/METADATA/名称/版本和 SHA256 审计；bundle verifier 已验证 tar 单一顶层、无绝对/上跳/链接/设备/FIFO 成员、所有 checksum、wheel manifest、platform topology 和入口脚本，结果 `valid=true`。该步骤没有连接或启动 openEuler，未产生 Linux 实验结果。
 
 唯一下一步：将此 SHA 固定的 bundle 提供给 openEuler 24.03-LTS-SP3，使用 `M11_V8R2_LLM_BASE_URL` 指向 Windows-hosted provider 后执行四组运行和独立验证。
+
+## M11 openEuler HostOnly SSH 已恢复（2026-07-25）
+
+在用户明确授权修改当前原 VM 的来宾网络与 `sshd` 后，已通过一次 Hyper-V 停止/启动恢复 HostOnly 连通性。当前来宾 `openEuler-24.03-LTS-SP3` 的 `eth1=192.168.77.2/24`，MAC `00:15:5D:02:56:04` 与宿主邻居记录一致，TCP 22 和 key-only BatchMode SSH 均成功；`sshd=active`。环境只读检查为 openEuler 24.03 LTS-SP3、Python 3.11.6、MemAvailable 约 2.9 GiB、SwapTotal 4.0 GiB、根盘可用 32 GiB。
+
+本次仅恢复连接，未传输 V8R3R2 bundle、未安装依赖、未启动 Gate、未生成 Linux result，所有 Stage3/Freeze/Canary/正式实验标志仍为 false。

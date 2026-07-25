@@ -14,6 +14,10 @@ The V8R3R2 Linux bundle is `m11_openeuler_v8r3r2_bundle_20260725.tar.gz`, SHA256
 
 The bundle script refuses an absent remote-provider endpoint, a non-3.11/non-x86_64 target, a pre-existing output directory, and any online pip resolution.  The structural verifier confirms all archive paths/checksums and the required V8R3 runner/verifier entrypoints but does not claim a Linux execution.  Consequently this bundle makes the openEuler reproduction executable without changing platform state; it does not set `openeuler_v8r3_gate_passed`, `eligible_for_stage3_review`, or any lifecycle flag.
 
+## 2026-07-25 M11 openEuler SSH recovery boundary
+
+The original openEuler VM had no SSH listener on either private network while still reporting a healthy Hyper-V heartbeat.  After explicit user authorization to modify its guest network and `sshd`, one Hyper-V stop/start restored the pre-existing HostOnly endpoint `192.168.77.2/24` on MAC `00:15:5D:02:56:04`; `sshd` is active and BatchMode key authentication succeeds.  No offline VHDX mount, VHDX edit, bundle transfer, dependency installation, Gate execution, or experiment result occurred during this recovery.  The restored connection is operational infrastructure only, not openEuler V8R3 evidence.
+
 ## 2026-07-25 M11 V8R2 formal Windows evidence boundary
 
 113. The 2026-07-25 V8R2 formal Windows run is a new public-evidence run, not a replacement for the 2026-07-24 preliminary values.  All four ablations use Canonical-CBOR at runtime; Text and Protocol costs are measured only by replaying the exact Full logical-message sequence and requiring equal logical payload hashes.
