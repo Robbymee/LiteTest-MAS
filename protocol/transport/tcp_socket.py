@@ -40,6 +40,10 @@ class TcpSocketTransport:
         self.connection_id = connection_id
         self.peer_pid = peer_pid
         self.receipts: list[TransportReceipt] = []
+        # Receive receipts are deliberately distinct from send receipts.  A
+        # frame is charged exactly once at its sender; the matching receive
+        # record exists solely for end-to-end accounting reconciliation.
+        self.receive_receipts: list[dict[str, object]] = []
         self._send_counter = 0
 
     @classmethod
@@ -120,7 +124,23 @@ class TcpSocketTransport:
             frame.receiver_id.decode("ascii", "ignore"),
             frame.payload,
         )
-        return ReceivedFrame(message, len(header) + len(payload), header_calls + payload_calls)
+        actual = len(header) + len(payload)
+        self.receive_receipts.append(
+            {
+                "receipt_direction": "receive",
+                "transport_name": self.name,
+                "connection_id": self.connection_id,
+                "message_id": message.message_id,
+                "message_type": message.message_type,
+                "frame_header_bytes": HEADER_BYTES,
+                "payload_bytes": len(payload),
+                "actual_bytes_read": actual,
+                "recv_call_count": header_calls + payload_calls,
+                "receiver_pid": os.getpid(),
+                "sender_pid": self.peer_pid,
+            }
+        )
+        return ReceivedFrame(message, actual, header_calls + payload_calls)
 
     def receive(self) -> TransportMessage | None:
         return self.receive_frame().message

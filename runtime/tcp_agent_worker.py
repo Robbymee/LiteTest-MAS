@@ -95,13 +95,14 @@ def tcp_agent_worker_main(
                     if ack_enabled:
                         delivery = ack_session.receive_data(transport)
                         message, duplicate = delivery.message, delivery.duplicate
-                        received = type("Received", (), {"message": message, "actual_bytes_read": 0})()
+                        received = delivery
                     else:
                         received = transport.receive_frame()
                         duplicate = False
                 except (ConnectionError, OSError):
                     ack_session._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=connection_epoch, close_reason="peer_closed", wire_byte_count=0)
-                    all_receipts.extend(receipt.as_dict() for receipt in transport.receipts)
+                    all_receipts.extend({**receipt.as_dict(), "receipt_direction": "send"} for receipt in transport.receipts)
+                    all_receipts.extend(transport.receive_receipts)
                     transport.close()
                     transport = None
                     break
@@ -218,7 +219,8 @@ def tcp_agent_worker_main(
                     transport.send(response_message)
     finally:
         if transport:
-            all_receipts.extend(receipt.as_dict() for receipt in transport.receipts)
+            all_receipts.extend({**receipt.as_dict(), "receipt_direction": "send"} for receipt in transport.receipts)
+            all_receipts.extend(transport.receive_receipts)
         control.send({"type": "exited", "role": role, "pid": os.getpid(), "receipts": all_receipts, "ack_summary": ack_session.summary() if ack_enabled else {}})
         if transport:
             ack_session._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=max(connection_epoch, 0), close_reason="normal_shutdown", wire_byte_count=0)

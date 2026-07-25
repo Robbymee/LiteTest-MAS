@@ -38,7 +38,14 @@ def main() -> int:
             if result["repair_attempted"] and "Critic" not in roles: errors.append(group + ":critic_causality")
         messages = load(out / f"{group}_logical_messages.json"); semantic[group] = [message["semantic_input_sha256"] for message in messages]
         receipts = load(out / f"{group}_transport_receipts.json")
-        if not receipts or any(int(receipt.get("actual_bytes_written", 0)) <= 0 for receipt in receipts): errors.append(group + ":receipt_write")
+        sends = [row for row in receipts if row.get("receipt_direction") == "send"]
+        reads = [row for row in receipts if row.get("receipt_direction") == "receive"]
+        if not sends or not reads or any(int(receipt.get("actual_bytes_written", 0)) <= 0 for receipt in sends): errors.append(group + ":receipt_write")
+        if any(int(receipt.get("actual_bytes_read", 0)) <= 0 for receipt in reads): errors.append(group + ":receipt_read")
+        accounting = load(out / f"{group}_transport_accounting.json")
+        sender_total = sum(int(row.get("actual_bytes_written", 0)) for row in sends)
+        receiver_total = sum(int(row.get("actual_bytes_read", 0)) for row in reads)
+        if sender_total != receiver_total or not accounting.get("sender_receiver_equal") or int(accounting.get("charged_total", -1)) != sender_total or not accounting.get("no_double_count"): errors.append(group + ":receipt_reconciliation")
         lifecycle = load(out / f"{group}_state_lifecycle.json")
         if group in {"PS", "PSM"}:
             needed = {"created", "registered", "sent", "received", "resolved", "validated", "state_used_in_retrieval", "state_used_in_solver"}

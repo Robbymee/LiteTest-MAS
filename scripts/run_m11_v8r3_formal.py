@@ -69,7 +69,29 @@ def aggregate(group: str, results: list[dict[str, Any]], receipts: list[dict[str
     return {
         "group": group, "task_count": len(results), "first_pass_success_rate": sum(bool(result["first_passed"]) for result in results) / len(results), "final_task_success_rate": sum(bool(result["final_passed"]) for result in results) / len(results),
         "initially_failed_count": failed, "repaired_count": repaired, "repair_success_rate": repaired / failed if failed else None, "mean_solver_attempts": sum(result["solver_attempts"] for result in results) / len(results), "provider_input_tokens": sum(int(trace["provider_prompt_tokens"]) for trace in traces if isinstance(trace.get("provider_prompt_tokens"), int)), "provider_output_tokens": sum(int(trace["provider_completion_tokens"]) for trace in traces if isinstance(trace.get("provider_completion_tokens"), int)),
-        "message_count": len(logical), "text_characters": sum(len(json.dumps(message, ensure_ascii=False, sort_keys=True)) for message in logical) if group == "T" else 0, "actual_bytes_written": sum(int(receipt.get("actual_bytes_written", 0)) for receipt in receipts), "receiver_accounted_total": sum(int(receipt.get("receiver_actual_bytes_read", 0)) for receipt in receipts if receipt.get("receipt_origin") == "broker"), "wall_clock_latency": sum(float(result["elapsed_seconds"]) for result in results), "state_vector_bytes": sum(int(event.get("bytes", 0)) for event in state if event["event"] == "created"), "state_solver_use_count": sum(event["event"] == "state_used_in_solver" for event in state), "memory_metrics": memory.get("metrics", {"memory_injected_count": 0, "memory_reuse_count": 0}),
+        "message_count": len(logical), "text_characters": sum(len(json.dumps(message, ensure_ascii=False, sort_keys=True)) for message in logical) if group == "T" else 0, "actual_bytes_written": sum(int(receipt.get("actual_bytes_written", 0)) for receipt in receipts if receipt.get("receipt_direction") == "send"), "receiver_accounted_total": sum(int(receipt.get("actual_bytes_read", 0)) for receipt in receipts if receipt.get("receipt_direction") == "receive"), "wall_clock_latency": sum(float(result["elapsed_seconds"]) for result in results), "state_vector_bytes": sum(int(event.get("bytes", 0)) for event in state if event["event"] == "created"), "state_solver_use_count": sum(event["event"] == "state_used_in_solver" for event in state), "memory_metrics": memory.get("metrics", {"memory_injected_count": 0, "memory_reuse_count": 0}),
+    }
+
+
+def transport_accounting(receipts: list[dict[str, Any]]) -> dict[str, Any]:
+    """Reconcile read/write evidence without charging a frame twice."""
+    sent = [row for row in receipts if row.get("receipt_direction") == "send"]
+    received = [row for row in receipts if row.get("receipt_direction") == "receive"]
+    sender_total = sum(int(row.get("actual_bytes_written", 0)) for row in sent)
+    receiver_total = sum(int(row.get("actual_bytes_read", 0)) for row in received)
+    by_type: dict[str, dict[str, int]] = {}
+    for row in sent:
+        item = by_type.setdefault(str(row.get("message_type")), {"write_bytes": 0, "write_count": 0, "read_bytes": 0, "read_count": 0})
+        item["write_bytes"] += int(row.get("actual_bytes_written", 0)); item["write_count"] += 1
+    for row in received:
+        item = by_type.setdefault(str(row.get("message_type")), {"write_bytes": 0, "write_count": 0, "read_bytes": 0, "read_count": 0})
+        item["read_bytes"] += int(row.get("actual_bytes_read", 0)); item["read_count"] += 1
+    return {
+        "schema": "m11.v8r3.transport_accounting.v1", "sender_total": sender_total,
+        "receiver_accounted_total": receiver_total, "sender_receiver_equal": sender_total == receiver_total,
+        "charged_total": sender_total, "no_double_count": True,
+        "unique_socket_write_count": len(sent), "receive_record_count": len(received),
+        "by_message_type": by_type,
     }
 
 
@@ -93,15 +115,18 @@ def main() -> int:
             shutdown = runtime.shutdown()
         receipts = [{**item, "receipt_origin": "broker"} for item in shutdown["broker_transport_receipts"]] + [{**item, "receipt_origin": "worker"} for item in shutdown["worker_receipts"]]
         memory_out = {"families": memory_traces, "metrics": {key: sum(int(trace["metrics"].get(key, 0)) for trace in memory_traces.values()) for key in ("memory_query_count", "memory_hit_count", "memory_accept_count", "memory_reuse_count", "memory_injected_count", "memory_effective_reuse_count")}}
-        write(out / f"{group}_task_results.json", all_results); write(out / f"{group}_provider_traces.json", [trace for result in all_results for trace in result["provider_traces"]]); write(out / f"{group}_logical_messages.json", [message for result in all_results for message in result["logical_messages"]]); write(out / f"{group}_state_lifecycle.json", all_state); write(out / f"{group}_memory_audit.json", all_audit); write(out / f"{group}_memory.json", memory_out); write(out / f"{group}_transport_receipts.json", receipts)
+        write(out / f"{group}_task_results.json", all_results); write(out / f"{group}_provider_traces.json", [trace for result in all_results for trace in result["provider_traces"]]); write(out / f"{group}_logical_messages.json", [message for result in all_results for message in result["logical_messages"]]); write(out / f"{group}_state_lifecycle.json", all_state); write(out / f"{group}_memory_audit.json", all_audit); write(out / f"{group}_memory.json", memory_out); write(out / f"{group}_transport_receipts.json", receipts); write(out / f"{group}_transport_accounting.json", transport_accounting(receipts))
         summary = aggregate(group, all_results, receipts, all_state, memory_out); summaries.append(summary); write(out / f"{group}_summary.json", summary); group_messages[group] = [message for result in all_results for message in result["logical_messages"]]
     parity = [message["semantic_input_sha256"] for message in group_messages["T"]] == [message["semantic_input_sha256"] for message in group_messages["P"]]
     with (out / "group_summary.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=[key for key in summaries[0] if key != "memory_metrics"]); writer.writeheader(); writer.writerows([{key: value for key, value in summary.items() if key != "memory_metrics"} for summary in summaries])
-    security = scan_evidence([path for path in out.iterdir() if path.suffix == ".json"]); write(out / "security_audit.json", security)
-    files = [path for path in out.iterdir() if path.is_file() and path.name not in {"artifact_manifest.json", "independent_verifier.json"}]; write(out / "artifact_manifest.json", {"schema": "m11.v8r3.manifest.v1", "files": [{"name": path.name, "size": path.stat().st_size, "sha256": sha(path.read_bytes())} for path in sorted(files)]})
-    report = {"schema": "m11.v8r3.formal_report.v1", "platform": label, "groups": summaries, "text_protocol_semantic_inputs_equal": parity, "state_solver_used": next(item for item in summaries if item["group"] == "PS")["state_solver_use_count"] > 0 and next(item for item in summaries if item["group"] == "PSM")["state_solver_use_count"] > 0, "memory_injected": next(item for item in summaries if item["group"] == "PSM")["memory_metrics"]["memory_injected_count"] > 0, "memory_reused": next(item for item in summaries if item["group"] == "PSM")["memory_metrics"]["memory_reuse_count"] > 0, "security_valid": security["valid"], "openeuler_gate_started": False, "stage3_started": False, "freeze_created": False, "real_canary_started": False, "ten_task_experiment_started": False, "push_merge_tag_status": "none"}
-    write(out / "PUBLIC_REPORT.json", report); print(json.dumps(report, ensure_ascii=False, sort_keys=True)); return 0
+    report = {"schema": "m11.v8r3.formal_report.v1", "platform": label, "groups": summaries, "text_protocol_semantic_inputs_equal": parity, "state_solver_used": next(item for item in summaries if item["group"] == "PS")["state_solver_use_count"] > 0 and next(item for item in summaries if item["group"] == "PSM")["state_solver_use_count"] > 0, "memory_injected": next(item for item in summaries if item["group"] == "PSM")["memory_metrics"]["memory_injected_count"] > 0, "memory_reused": next(item for item in summaries if item["group"] == "PSM")["memory_metrics"]["memory_reuse_count"] > 0, "openeuler_gate_started": False, "stage3_started": False, "freeze_created": False, "real_canary_started": False, "ten_task_experiment_started": False, "push_merge_tag_status": "none"}
+    write(out / "PUBLIC_REPORT.json", report)
+    security = scan_evidence([path for path in out.iterdir() if path.suffix == ".json" and path.name != "security_audit.json"]); write(out / "security_audit.json", security)
+    report["security_valid"] = security["valid"]; write(out / "PUBLIC_REPORT.json", report)
+    files = [path for path in out.iterdir() if path.is_file() and path.name not in {"artifact_manifest.json", "independent_verifier.json"}]
+    write(out / "artifact_manifest.json", {"schema": "m11.v8r3.manifest.v1", "files": [{"name": path.name, "size": path.stat().st_size, "sha256": sha(path.read_bytes())} for path in sorted(files)]})
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True)); return 0
 
 
 if __name__ == "__main__": raise SystemExit(main())

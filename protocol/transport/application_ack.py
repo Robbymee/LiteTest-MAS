@@ -121,6 +121,7 @@ class ReceivedData:
     payload_hash: str
     duplicate: bool
     connection_epoch: int
+    actual_bytes_read: int
 
 
 class ApplicationAckSession:
@@ -286,7 +287,7 @@ class ApplicationAckSession:
         if msg.message_type == "ACK":
             raise RuntimeError("ACK-of-ACK is prohibited")
         if not message_requires_ack(msg.message_type):
-            return ReceivedData(msg, msg.message_id, payload_sha256(msg.payload), False, self.connection_epoch)
+            return ReceivedData(msg, msg.message_id, payload_sha256(msg.payload), False, self.connection_epoch, frame.actual_bytes_read)
         self.data_receive_bytes += frame.actual_bytes_read
         body = _decode_application_payload(msg.payload, self.application_payload_codec)
         meta = body.get("_ack", {})
@@ -304,7 +305,7 @@ class ApplicationAckSession:
                 self.dedupe.pop(next(iter(self.dedupe)))
             self.dedupe[key] = ph
             self._event(event_type="data_frame_first_seen", message_id=message_id, payload_hash=ph, sender_role=msg.sender_id, receiver_role=msg.receiver_id, logical_message_type=msg.message_type, connection_epoch=self.connection_epoch, is_duplicate=False, wire_byte_count=0)
-        return ReceivedData(msg, message_id, ph, duplicate, self.connection_epoch)
+        return ReceivedData(msg, message_id, ph, duplicate, self.connection_epoch, frame.actual_bytes_read)
 
     def dispatch_started(self, received: ReceivedData) -> None:
         count = self.application_dispatch.get(received.message_id, 0) + 1

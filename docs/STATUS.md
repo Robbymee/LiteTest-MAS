@@ -533,3 +533,15 @@ Freeze readiness 输出为 `runs/m11/m11_freeze_readiness_20260720.json`，当�
 ## M11 V8 本地传输语义证据
 
 已完成 Windows 本地 normal、retry 与 reconnect 的生产角色链证据闭环。运行时账本采用版本化字段并由独立 verifier 从原始 sender/receiver JSONL 重建；retry 保持连接 epoch，reconnect 在替代连接成功后递增并对仍 pending 的同一消息执行真实重发。该记录仅说明本地语义验证，未运行 openEuler，未进入 Stage 3，未创建 Freeze，也未运行真实 Canary 或正式实验。
+
+## M11 V8R3R2 Windows 正式证据（2026-07-25）
+
+V8R3R2 在独立 worktree `experiment/m11-v8r3-linux-ready-formal` 完成 Windows 正式证据运行，目录为 `runs/m11/stage2_5_v8r3r2_windows_formal_20260725/`。四组均为真实 AF_INET TCP worker 与 Windows-hosted `local-llama31-8b-instruct` provider：T（Text）、P（Canonical-CBOR）、PS（CBOR+33-byte StateVector）、PSM（CBOR+StateVector+Memory）。独立 verifier 从原始任务结果、角色 trace、StateVector 生命周期、Memory 时间顺序和收据重建结论，结果为 `valid=true`、manifest/security 均有效、Text/P 逻辑语义输入一致、四组 sender/receiver application-layer byte totals 完全相等。
+
+实测 socket 写入字节为 T `229424`、P `216641`、PS `222262`、PSM `213877`；因此本次固定运行中 P 相对 T 的 application-layer bytes 变化为约 `-5.57%`。PS、PSM 均记录 `10` 个 Solver StateVector 使用事件和 `660` StateVector bytes；PSM 记录 Memory query/hit/accept/inject/reuse/effective-reuse 为 `10/2/1/1/1/1`，符合前序同 family 任务才可见的策略。质量和时延为这一次固定任务、固定模型调用的观测值，不作一般化或因果优越性声明。
+
+较早的 `stage2_5_v8r3_windows_formal_20260725/` 是首次实现运行；`stage2_5_v8r3r1_windows_formal_20260725/` 因 T/P Critic 输入包含不同 executor failure classification 导致逻辑语义 hash 不一致，均保留为诊断，不得纳入 V8R3R2 正式结论。R2 仅将固定的 `public_executor_failed` 状态传入 Critic，精确 failure classification 仍只保留在 Executor 原始公开结果中。
+
+当前不可设置 `openeuler_v8r3_gate_passed` 或 `eligible_for_stage3_review`：同一源码、冻结输入与离线依赖尚未在 openEuler 24.03-LTS-SP3 运行和独立验证。`metadata_commit_created=false`、`stage3_started=false`、`freeze_created=false`、`real_canary_started=false`、`ten_task_experiment_started=false`、`push_merge_tag_status=none`。
+
+唯一下一步：制作可移植 V8R3R2 bundle，并在 openEuler 24.03-LTS-SP3 以远程 Windows-hosted provider 复现四组运行和跨平台独立验证。

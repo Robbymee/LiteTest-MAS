@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-07-25 M11 V8R3R2 evidence-integrity boundary
+
+V8R3R2 replaces neither V8R2 nor the earlier V8R3 diagnostic directories.  It is the first V8R3 Windows result eligible for the subsequent Linux reproduction gate.  The failed `stage2_5_v8r3r1_windows_formal_20260725` run is retained because its T/P Critic logical inputs differed only in an executor-specific failure classification (`timeout` versus public assertion failure).  That classification must remain Executor-only public evidence: it is not a model input and must not make transport encoding a confound.
+
+V8R3R2 charges `protocol_total_bytes` only as the sum of sender `actual_bytes_written` values for unique socket writes.  Every `recv()` now emits a distinct receive receipt; receiver totals are compared to, but never added to, sender totals.  The independent verifier rejects missing read/write receipts, unequal aggregate sender/receiver totals, an incorrect charged total, or a missing no-double-count declaration.  `PUBLIC_REPORT.json` and `security_audit.json` are written before the raw-artifact manifest is generated, so both are integrity-bound by it; the later independent-verifier output is intentionally outside the signed raw-evidence manifest.
+
+The 2026-07-25 Windows V8R3R2 run passed raw-artifact verification but is not an openEuler result.  It may support only fixed-task Windows observations.  `openeuler_v8r3_gate_passed` and `eligible_for_stage3_review` stay false until the same frozen inputs and implementation are executed and independently verified on openEuler 24.03-LTS-SP3 with the provider topology explicitly recorded as Windows-hosted remote inference.
+
 ## 2026-07-25 M11 V8R2 formal Windows evidence boundary
 
 113. The 2026-07-25 V8R2 formal Windows run is a new public-evidence run, not a replacement for the 2026-07-24 preliminary values.  All four ablations use Canonical-CBOR at runtime; Text and Protocol costs are measured only by replaying the exact Full logical-message sequence and requiring equal logical payload hashes.

@@ -172,5 +172,6 @@ class TcpAgentBroker:
                 worker["transport"].close()
                 self.ack_sessions[role]._event(event_type="connection_closed", sender_role="broker", receiver_role=role.lower(), connection_epoch=int(worker["epoch"]), close_reason="normal_shutdown", wire_byte_count=0)
                 control.close()
-                broker_transport_receipts.extend(item.as_dict() for item in worker["transport"].receipts)
+                broker_transport_receipts.extend({**item.as_dict(), "receipt_direction": "send"} for item in worker["transport"].receipts)
+                broker_transport_receipts.extend(worker["transport"].receive_receipts)
         return {"worker_receipts": worker_receipts, "broker_receipts": self.receipts, "broker_transport_receipts": broker_transport_receipts, "worker_ack_summaries": worker_ack_summaries, "broker_ack_summaries": {role: s.summary() for role, s in self.ack_sessions.items()}}

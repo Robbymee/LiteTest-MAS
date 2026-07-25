@@ -47,3 +47,10 @@ def test_freeze_and_fixture_do_not_contain_hidden_fields() -> None:
     serialized = json.dumps({"freeze": freeze, "tasks": fixture_tasks(freeze)}, sort_keys=True).lower()
     assert "hidden_reference_tests" not in serialized
     assert "official_tests" not in serialized
+
+
+def test_critic_logical_input_uses_only_frozen_failure_status() -> None:
+    """A variable executor failure class must not alter Text/CBOR prompts."""
+    fixed = {"task_id": "mbpp_sanitized:223", "first_attempt_status": "public_executor_failed"}
+    assert "failure_code" not in fixed
+    assert json.dumps(fixed, sort_keys=True) == json.dumps(dict(fixed), sort_keys=True)

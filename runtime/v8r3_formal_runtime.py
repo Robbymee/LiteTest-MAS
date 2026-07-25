@@ -127,8 +127,13 @@ class V8R3Runtime:
         traces.append(trace); parents.append(message_id)
         observations = [run_public_executor(first, task)]; final = first; attempts = 1; repair = False
         if not observations[-1]["passed"]:
-            critic_inputs = {**common, "failure_code": observations[-1]["failure_code"], "state": state_for_solver}
-            _, trace, message_id = self._call(task_id=task_id, role="Critic", stage="critic", prompt=f"Give public repair advice only, no code: {critic_inputs}", parents=parents, logical=logical, inputs=critic_inputs)
+            # The Executor persists the exact public failure classification in
+            # its own evidence.  Role prompts only receive the frozen,
+            # transport-independent fact that the first candidate failed; this
+            # keeps Text/CBOR logical action inputs identical and prevents
+            # test-specific details from leaking into a Critic prompt.
+            critic_inputs = {**common, "first_attempt_status": "public_executor_failed", "state": state_for_solver}
+            _, trace, message_id = self._call(task_id=task_id, role="Critic", stage="critic", prompt=f"Give high-level public repair advice only, no code. The first public candidate failed: {critic_inputs}", parents=parents, logical=logical, inputs=critic_inputs)
             traces.append(trace); parents.append(message_id)
             final, trace, message_id = self._call(task_id=task_id, role="Solver", stage="solve_attempt_2", prompt=f"Revise Python code only for {common['signature']}; use the public Critic advice and structured state.", parents=parents, logical=logical, inputs={**solver_inputs, "repair": True})
             traces.append(trace); parents.append(message_id); attempts = 2; repair = True; observations.append(run_public_executor(final, task))
