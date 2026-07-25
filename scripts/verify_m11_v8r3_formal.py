@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 import sys
 if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 from protocol.transport.transport_evidence_security import scan_evidence
+from scripts.run_m11_v8r3_formal import portable_input_sha
 
 GROUPS = ("T", "P", "PS", "PSM")
 
@@ -24,7 +25,7 @@ def main() -> int:
     freeze = load(out / "m11_v8r3_freeze_resolved.json"); expected_ids = [task for family in freeze["families"].values() for task in family]
     for item in freeze["input_manifest"]:
         path = ROOT / item["path"]
-        if not path.is_file() or digest(path) != item["sha256"]: errors.append("freeze_input:" + item["path"])
+        if not path.is_file() or portable_input_sha(path) != item["sha256"]: errors.append("freeze_input:" + item["path"])
     semantic: dict[str, list[str]] = {}
     for group in GROUPS:
         results = load(out / f"{group}_task_results.json")

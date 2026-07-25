@@ -1,5 +1,11 @@
 # Status
 
+## 2026-07-25 M11 V8R3R3 openEuler reproduction diagnostic
+
+R3R3 completed all four frozen groups on Windows and openEuler 24.03-LTS-SP3. Each platform's raw-artifact verifier returned `valid=true`; the openEuler result archive is SHA256 `42fc84ddf18b557efedf4ec8f7a5126a28c289386c8b3e2848b918a3388dc604`, has 47 safe tar members, and was independently rechecked on Windows with the exact bundled Linux Git context. However, cross-platform promotion is blocked because five text input manifest entries differ only in raw CRLF/LF bytes. R3R3 therefore remains a preserved diagnostic result: `openeuler_v8r3_gate_passed=false` and `eligible_for_stage3_review=false`.
+
+The current bounded next milestone is R3R4: normalize UTF-8 input line endings for freeze hashes, rebuild the offline bundle, then rerun the unchanged four groups on both platforms. No Stage 3, Freeze, Canary, ten-task experiment, push, merge, or tag has occurred.
+
 ## 2026-07-25 M11 V8R2 Windows formal public-evidence run
 
 The isolated Windows formal evidence run is `runs/m11/stage2_5_v8r2_windows_formal_20260725/`.  It freezes fifteen public tasks, public task-level Executor vectors, model settings, Memory V2 policy, and Canonical-CBOR ablation transport.  It contains four independently executed groups: Full, No Critic, No Retriever, and No Memory.  The Full group recorded a natural public-test repair path (eight first-attempt failures; two repairs succeeded), so no fault-injection diagnostic was used.

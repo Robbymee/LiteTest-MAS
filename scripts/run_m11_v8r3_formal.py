@@ -25,6 +25,16 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def portable_input_sha(path: Path) -> str:
+    """Hash UTF-8 experiment inputs independently of checkout line endings."""
+    data = path.read_bytes()
+    try:
+        data = data.decode("utf-8").replace("\r\n", "\n").encode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    return sha(data)
+
+
 def write(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
@@ -47,7 +57,7 @@ def preflight_model() -> dict[str, Any]:
 
 def resolved_freeze(freeze: dict[str, Any]) -> dict[str, Any]:
     paths = ("experiments/m11/m11_v8r3_freeze.json", "experiments/m11/m11_v8r2_public_formal_tasks.json", "experiments/m11/m11_v8r2_memory_policy.json", "runtime/v8r3_formal_runtime.py", "state/vector_v2.py", "memory/gated_shared_memory_v2.py", "protocol/codec/canonical_cbor.py")
-    return {**freeze, "input_manifest": [{"path": path, "sha256": sha((ROOT / path).read_bytes())} for path in paths]}
+    return {**freeze, "input_manifest": [{"path": path, "sha256": portable_input_sha(ROOT / path)} for path in paths]}
 
 
 def fixture_tasks(freeze: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:

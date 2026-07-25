@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-07-25 M11 V8R3R3 cross-platform input-hash boundary
+
+The R3R3 Windows and openEuler runs each passed their raw-artifact verifier, and the downloaded openEuler archive passed an independent Windows verification using the exact Git context bundled for Linux. Cross-platform promotion remains blocked: five UTF-8 input files had different raw-byte SHA256 values because the Windows checkout used CRLF while the Linux bundle used LF. This is an evidence-manifest portability defect, not a task, protocol, StateVector, Memory, or security failure. R3R3 remains preserved as diagnostic evidence and cannot set `openeuler_v8r3_gate_passed` or `eligible_for_stage3_review`.
+
+R3R4 normalizes CRLF to LF only when calculating frozen UTF-8 input hashes; binary inputs remain byte-hashed. It preserves the V8R3 task order, model settings, public tests, runtime logic, transport, StateVector format, and Memory policy. A fresh Windows/openEuler pair is required before any cross-platform status can change.
+
 ## 2026-07-25 M11 V8R3R2 evidence-integrity boundary
 
 V8R3R2 replaces neither V8R2 nor the earlier V8R3 diagnostic directories.  It is the first V8R3 Windows result eligible for the subsequent Linux reproduction gate.  The failed `stage2_5_v8r3r1_windows_formal_20260725` run is retained because its T/P Critic logical inputs differed only in an executor-specific failure classification (`timeout` versus public assertion failure).  That classification must remain Executor-only public evidence: it is not a model input and must not make transport encoding a confound.

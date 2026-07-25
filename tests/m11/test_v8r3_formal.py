@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from memory.gated_shared_memory_v2 import GatedSharedMemoryV2
-from scripts.run_m11_v8r3_formal import fixture_tasks, load
+from scripts.run_m11_v8r3_formal import fixture_tasks, load, portable_input_sha
 from state.vector_v2 import StateVectorV2
 
 
@@ -47,6 +47,13 @@ def test_freeze_and_fixture_do_not_contain_hidden_fields() -> None:
     serialized = json.dumps({"freeze": freeze, "tasks": fixture_tasks(freeze)}, sort_keys=True).lower()
     assert "hidden_reference_tests" not in serialized
     assert "official_tests" not in serialized
+
+
+def test_portable_input_sha_normalizes_checkout_line_endings(tmp_path) -> None:
+    crlf = tmp_path / "crlf.json"; lf = tmp_path / "lf.json"
+    crlf.write_bytes(b'{\r\n  "public": true\r\n}\r\n')
+    lf.write_bytes(b'{\n  "public": true\n}\n')
+    assert portable_input_sha(crlf) == portable_input_sha(lf)
 
 
 def test_critic_logical_input_uses_only_frozen_failure_status() -> None:
