@@ -1,0 +1,33 @@
+{
+  "schema_version": "m11.v8r3.freeze.v1",
+  "experiment_id": "m11_v8r3_linux_ready_formal",
+  "model": {
+    "endpoint_logical_name": "local_llama_server",
+    "model": "local-llama31-8b-instruct",
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 256,
+    "timeout_seconds": 60
+  },
+  "max_solver_attempts": 2,
+  "public_test_version": "m11.v8r2.public_executor.v1",
+  "statevector": {"version": "StateVectorV2", "wire_bytes": 33, "role_chain": ["Planner", "Retriever", "Solver"]},
+  "groups": {
+    "T": {"transport": "json", "state_enabled": false, "memory_enabled": false},
+    "P": {"transport": "canonical_cbor", "state_enabled": false, "memory_enabled": false},
+    "PS": {"transport": "canonical_cbor", "state_enabled": true, "memory_enabled": false},
+    "PSM": {"transport": "canonical_cbor", "state_enabled": true, "memory_enabled": true}
+  },
+  "families": {
+    "family_a_string_boundaries": ["mbpp_sanitized:118", "mbpp_sanitized:16", "mbpp_sanitized:285", "mbpp_sanitized:565", "mbpp_sanitized:7"],
+    "family_b_array_search_order_statistic": ["mbpp_sanitized:101", "mbpp_sanitized:119", "mbpp_sanitized:223", "mbpp_sanitized:597", "mbpp_sanitized:733"]
+  },
+  "memory_policy_path": "experiments/m11/m11_v8r2_memory_policy.json",
+  "public_fixture_path": "experiments/m11/m11_v8r2_public_formal_tasks.json",
+  "platform_provider_topology": "windows_hosted_provider_remote_client",
+  "stage3_started": false,
+  "freeze_created": false,
+  "real_canary_started": false,
+  "ten_task_experiment_started": false,
+  "push_merge_tag_status": "none"
+}

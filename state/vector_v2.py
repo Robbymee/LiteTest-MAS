@@ -30,7 +30,9 @@ class StateVectorV2:
     MAGIC: ClassVar[bytes] = b"SV"
     _STRUCT: ClassVar[struct.Struct] = struct.Struct(">2sBBBBHBBBf16sH")
     PHASES: ClassVar[dict[str, int]] = {"planning": 0, "generation": 1, "validation": 2, "complete": 3, "failed": 4}
-    ROLES: ClassVar[dict[str, int]] = {"planner": 0, "retriever": 1, "executor": 2, "summarizer": 3}
+    # Values 0-3 retain their V2 wire semantics.  V8R3 adds Solver and Critic
+    # without changing the fixed 33-byte representation.
+    ROLES: ClassVar[dict[str, int]] = {"planner": 0, "retriever": 1, "executor": 2, "summarizer": 3, "solver": 4, "critic": 5}
     ERRORS: ClassVar[dict[str, int]] = {"none": 0, "parse": 1, "timeout": 2, "runtime": 3, "sandbox": 4, "backend": 5}
 
     def __post_init__(self) -> None:
