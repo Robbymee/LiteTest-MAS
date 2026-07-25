@@ -8,6 +8,12 @@ V8R3R2 charges `protocol_total_bytes` only as the sum of sender `actual_bytes_wr
 
 The 2026-07-25 Windows V8R3R2 run passed raw-artifact verification but is not an openEuler result.  It may support only fixed-task Windows observations.  `openeuler_v8r3_gate_passed` and `eligible_for_stage3_review` stay false until the same frozen inputs and implementation are executed and independently verified on openEuler 24.03-LTS-SP3 with the provider topology explicitly recorded as Windows-hosted remote inference.
 
+## 2026-07-25 M11 V8R3R2 offline Linux bundle boundary
+
+The V8R3R2 Linux bundle is `m11_openeuler_v8r3r2_bundle_20260725.tar.gz`, SHA256 `3b652584a3091d92c6055e834646f097b437f803d882730bb1b5e6b218a844f5`, source commit `734e9868d3e1c2abd46c9ff7924e67731fc07f56`, tree `a59c492331a61546b2d1aa7fac3dba0d0b6b50e6`.  It uses an explicit, existing V7-verified `manylinux_2_17_x86_64` CPython 3.11 wheelhouse, not a network download or inferred dependency set.  Its exact lock is only `cbor2==5.6.5` and `pytest==9.0.3`; the bundled closure includes seven wheels and every wheel is checked as a complete ZIP with readable `METADATA` before packaging.
+
+The bundle script refuses an absent remote-provider endpoint, a non-3.11/non-x86_64 target, a pre-existing output directory, and any online pip resolution.  The structural verifier confirms all archive paths/checksums and the required V8R3 runner/verifier entrypoints but does not claim a Linux execution.  Consequently this bundle makes the openEuler reproduction executable without changing platform state; it does not set `openeuler_v8r3_gate_passed`, `eligible_for_stage3_review`, or any lifecycle flag.
+
 ## 2026-07-25 M11 V8R2 formal Windows evidence boundary
 
 113. The 2026-07-25 V8R2 formal Windows run is a new public-evidence run, not a replacement for the 2026-07-24 preliminary values.  All four ablations use Canonical-CBOR at runtime; Text and Protocol costs are measured only by replaying the exact Full logical-message sequence and requiring equal logical payload hashes.

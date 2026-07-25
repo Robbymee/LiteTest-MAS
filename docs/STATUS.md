@@ -545,3 +545,11 @@ V8R3R2 在独立 worktree `experiment/m11-v8r3-linux-ready-formal` 完成 Window
 当前不可设置 `openeuler_v8r3_gate_passed` 或 `eligible_for_stage3_review`：同一源码、冻结输入与离线依赖尚未在 openEuler 24.03-LTS-SP3 运行和独立验证。`metadata_commit_created=false`、`stage3_started=false`、`freeze_created=false`、`real_canary_started=false`、`ten_task_experiment_started=false`、`push_merge_tag_status=none`。
 
 唯一下一步：制作可移植 V8R3R2 bundle，并在 openEuler 24.03-LTS-SP3 以远程 Windows-hosted provider 复现四组运行和跨平台独立验证。
+
+## M11 V8R3R2 Linux bundle 已构建（2026-07-25）
+
+已构建并在 Windows 本地进行结构独立验证的离线 bundle：`release/private/m11_openeuler_v8r3r2_bundle_20260725.tar.gz`。其大小为 `9002824` bytes，SHA256 为 `3b652584a3091d92c6055e834646f097b437f803d882730bb1b5e6b218a844f5`，绑定 source commit `734e9868d3e1c2abd46c9ff7924e67731fc07f56` 和 tree `a59c492331a61546b2d1aa7fac3dba0d0b6b50e6`。
+
+bundle 包含 portable Git context、V8R3R2 runner/verifier、精确离线 lock（`cbor2==5.6.5`、`pytest==9.0.3`）及来自既有 openEuler V7 Gate 验证目录的 7 个 CPython 3.11 manylinux x86_64 wheel。构建时逐 wheel ZIP/METADATA/名称/版本和 SHA256 审计；bundle verifier 已验证 tar 单一顶层、无绝对/上跳/链接/设备/FIFO 成员、所有 checksum、wheel manifest、platform topology 和入口脚本，结果 `valid=true`。该步骤没有连接或启动 openEuler，未产生 Linux 实验结果。
+
+唯一下一步：将此 SHA 固定的 bundle 提供给 openEuler 24.03-LTS-SP3，使用 `M11_V8R2_LLM_BASE_URL` 指向 Windows-hosted provider 后执行四组运行和独立验证。
