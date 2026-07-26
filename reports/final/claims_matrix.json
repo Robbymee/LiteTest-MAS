@@ -1,0 +1,79 @@
+[
+  {
+    "claim_id": "A",
+    "claim_text": "CompactProtocol V3 reduces pooled Wire Bytes by 66.39% versus Text baseline on the fixed M10 task set.",
+    "evidence_scope": "fixed 20 unique tasks, fixed model artifact, temperature=0",
+    "evidence_files": ["runs/m10/formal_cross_dataset_240_20260719/aggregate.json", "runs/m10/openeuler_formal_cross_dataset_240_20260720/aggregate.json"],
+    "evidence_sha256": ["2f189a02c3f53a236662f0adcdd79431da6435a5ac35c5bb135f8db242bca29b", "d21c9770d14a5e94acc52b4665dea78d5f242c6bf11059c018426680c69b0bba"],
+    "status": "supported",
+    "allowed_wording": "在固定 20 个代码任务、固定模型和确定性推理设置下，CompactProtocol V3 相比 Text baseline 将 pooled Wire Bytes 降低 66.39%。",
+    "prohibited_wording": "对所有多智能体系统均可节省 66% 通信。",
+    "limitations": "Wire Bytes saving is not Provider Prompt Token saving."
+  },
+  {
+    "claim_id": "B",
+    "claim_text": "C4 reaches 66.62% Wire Bytes saving with identical observed task quality after Safe Compiler preservation.",
+    "evidence_scope": "M10 C4 public aggregate and quality pairing",
+    "evidence_files": ["runs/m10/formal_cross_dataset_240_20260719/aggregate.json"],
+    "evidence_sha256": ["2f189a02c3f53a236662f0adcdd79431da6435a5ac35c5bb135f8db242bca29b"],
+    "status": "supported",
+    "allowed_wording": "C4 在保持完整 Prompt 语义后取得 66.62% Wire Bytes 节省，并获得与 C1/C3 相同的观察任务质量。",
+    "prohibited_wording": "C4 稳定减少 Provider Prompt Token。",
+    "limitations": "Provider Prompt Token equals C1 in the final Safe Compiler run."
+  },
+  {
+    "claim_id": "C",
+    "claim_text": "C1-C4 have identical paired task success and official-test outcomes on the fixed task set.",
+    "evidence_scope": "fixed 20 unique tasks",
+    "evidence_files": ["runs/m10/formal_cross_dataset_240_20260719/paired_quality.json"],
+    "evidence_sha256": ["untracked_public_result"],
+    "status": "supported_with_scope",
+    "allowed_wording": "在本次固定任务范围内，C1-C4 的配对任务成功和 official-test 结果完全一致。",
+    "prohibited_wording": "已经证明对所有代码任务统计非劣。",
+    "limitations": "No broad statistical generalization beyond the fixed task set."
+  },
+  {
+    "claim_id": "D",
+    "claim_text": "Seeds 42/43/44 are deterministic technical repeats under temperature=0.",
+    "evidence_scope": "determinism audit",
+    "evidence_files": ["runs/m10/formal_cross_dataset_240_20260719/determinism_audit.json"],
+    "evidence_sha256": ["7fb30097c92d9699ccc29f56fd0f5f8629f5f6a1c46f89d8c5686cf091528646"],
+    "status": "supported",
+    "allowed_wording": "temperature=0 下三个 seed 为确定性技术复现，用于验证结果和基础设施稳定性。",
+    "prohibited_wording": "三个 seed 是三个独立随机实验样本。",
+    "limitations": "Quality cluster count remains 20 unique dataset-task pairs."
+  },
+  {
+    "claim_id": "E",
+    "claim_text": "The openEuler Runner reproduces protocol, communication accounting, prompts, candidates, and evaluation results.",
+    "evidence_scope": "openEuler Runner reproduction using remote model service",
+    "evidence_files": ["runs/m10/cross_platform_comparison_20260720.json"],
+    "evidence_sha256": ["7eb528f305cc70bf5ad5ae570ca431b0fe2057ad79dd151503549013b77fc687"],
+    "status": "supported",
+    "allowed_wording": "openEuler 24.03-LTS-SP3 Runner 复现了协议、通信计量、Prompt、候选输出和评测结果。",
+    "prohibited_wording": "Llama 3.1-8B 已在 openEuler VM 本机运行。",
+    "limitations": "Native inference on openEuler was not run."
+  },
+  {
+    "claim_id": "F",
+    "claim_text": "State Delta and Memory Reference bytes are independently accounted.",
+    "evidence_scope": "communication breakdown",
+    "evidence_files": ["runs/m10/formal_cross_dataset_240_20260719/communication_breakdown.json"],
+    "evidence_sha256": ["untracked_public_result"],
+    "status": "supported_limited",
+    "allowed_wording": "State Delta 和 Memory Reference 的通信字节被独立计量。",
+    "prohibited_wording": "StateVector 或 Memory 已被证明单独提升总体任务质量。",
+    "limitations": "Byte accounting is not causal quality evidence."
+  },
+  {
+    "claim_id": "G",
+    "claim_text": "LiteTest-MAS uses logical roles and structured message flow.",
+    "evidence_scope": "architecture and runner code",
+    "evidence_files": ["docs/项目总体设计.md", "experiments/m10_runner.py"],
+    "evidence_sha256": ["tracked_source", "tracked_source"],
+    "status": "supported_limited",
+    "allowed_wording": "系统包含多个逻辑角色和结构化消息流。",
+    "prohibited_wording": "每个逻辑角色均由一个独立 LLM 实例驱动。",
+    "limitations": "Roles are logical responsibilities."
+  }
+]

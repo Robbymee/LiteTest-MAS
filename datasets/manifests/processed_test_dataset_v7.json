@@ -1,0 +1,71 @@
+{
+  "contains_sensitive_content": true,
+  "created_from_dirty_workspace": false,
+  "dataset_families": [
+    "humaneval_plus",
+    "mbpp_sanitized"
+  ],
+  "derived_file_paths": [
+    "datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl",
+    "datasets/processed/mbpp/mbpp_tasks.jsonl"
+  ],
+  "derived_file_sha256": {
+    "datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl": "fa7bae37effce46c686946fac94f75002742c0336eac0b9b02df7d13948e269b",
+    "datasets/processed/mbpp/mbpp_tasks.jsonl": "5b85ab9e689d49535ca832e8808c37baa28900bccf96d1f026d9a0b64adbceb3"
+  },
+  "historical_test_required": true,
+  "license_or_distribution_status": "private_gate_bundle_only_prior_verified_fixture",
+  "logical_name": "m11_v7_full_suite_processed_test_dataset",
+  "materialization_script": "scripts/materialize_m11_processed_test_dataset.py",
+  "materialization_version": "m11_processed_dataset_materializer_v1",
+  "private_bundle_only": true,
+  "prohibited_substitution": [
+    "synthetic_substitute",
+    "untracked_local_only",
+    "unknown",
+    "downloaded_unpinned"
+  ],
+  "record_counts": {
+    "datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl": 164,
+    "datasets/processed/mbpp/mbpp_tasks.jsonl": 427
+  },
+  "required_task_count": 20,
+  "required_task_ids": [
+    "humaneval_plus:HumanEval/149",
+    "humaneval_plus:HumanEval/26",
+    "humaneval_plus:HumanEval/27",
+    "humaneval_plus:HumanEval/28",
+    "humaneval_plus:HumanEval/29",
+    "humaneval_plus:HumanEval/33",
+    "humaneval_plus:HumanEval/37",
+    "humaneval_plus:HumanEval/51",
+    "humaneval_plus:HumanEval/70",
+    "humaneval_plus:HumanEval/86",
+    "mbpp_sanitized:285",
+    "mbpp_sanitized:434",
+    "mbpp_sanitized:586",
+    "mbpp_sanitized:591",
+    "mbpp_sanitized:607",
+    "mbpp_sanitized:632",
+    "mbpp_sanitized:644",
+    "mbpp_sanitized:743",
+    "mbpp_sanitized:787",
+    "mbpp_sanitized:794"
+  ],
+  "required_task_ids_sha256": "437e559162c8fa757593a8a155106ee9549235b8cf695f5750b0cfc7f94d47a1",
+  "runtime_required": false,
+  "schema_hash": "49a67ac7e42cf0ef158d9217e0017ffb04469548e59f4c59688c4b43e634e0dd",
+  "schema_version": "m11.processed_test_dataset.v1",
+  "source_artifact_kind": "m11_openeuler_gate_bundle_v6",
+  "source_artifact_sha256": "209589546226770569961744f1434b1b094ed4aa5db62e7a93e3923538a5bdbb",
+  "source_artifact_version": "v6_20260721",
+  "source_member_paths": [
+    "m11_openeuler_gate_bundle_v6/source/datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl",
+    "m11_openeuler_gate_bundle_v6/source/datasets/processed/mbpp/mbpp_tasks.jsonl"
+  ],
+  "source_member_sha256": {
+    "m11_openeuler_gate_bundle_v6/source/datasets/processed/humaneval_plus/humaneval_plus_tasks.jsonl": "fa7bae37effce46c686946fac94f75002742c0336eac0b9b02df7d13948e269b",
+    "m11_openeuler_gate_bundle_v6/source/datasets/processed/mbpp/mbpp_tasks.jsonl": "5b85ab9e689d49535ca832e8808c37baa28900bccf96d1f026d9a0b64adbceb3"
+  },
+  "source_type": "immutable_prior_gate_fixture"
+}

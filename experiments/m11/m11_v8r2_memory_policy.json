@@ -1,0 +1,34 @@
+{
+  "memory_policy_version": "m11.memory.v8r2.policy.v1",
+  "record_schema_version": "m11.memory.v8r2",
+  "frozen": true,
+  "confidence_threshold": 0.65,
+  "relevance_threshold": 0.5,
+  "top_k": 3,
+  "token_budget": 128,
+  "required_record_fields": [
+    "algorithm_family",
+    "edge_case_tags",
+    "applicability_conditions",
+    "reusable_strategy",
+    "source_task_id",
+    "task_group",
+    "task_type",
+    "provenance"
+  ],
+  "conflict_policy": "reject_on_public_constraint_conflict",
+  "negative_transfer_policy": "reject_unrelated_family_or_failed_validation",
+  "future_task_visibility_policy": "writer_cannot_read_future_task_description",
+  "scope_isolation_policy": "dataset_task_group_seed_experiment_and_self_task_isolation",
+  "public_evidence_policy": "public_task_public_execution_sanitized_critic_only",
+  "forbidden_content": [
+    "hidden_reference_tests",
+    "official_tests",
+    "reference_solution",
+    "candidate_code",
+    "raw_response",
+    "private_traceback",
+    "api_key",
+    "authorization"
+  ]
+}

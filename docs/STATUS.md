@@ -1,5 +1,115 @@
 # Status
 
+## 2026-07-26 M11 V8R3R4 Stage 3 review complete
+
+Stage 3 review for V8R3R4 is complete from existing evidence only. The review artifacts are `docs/stage3/STAGE3_REVIEW_ZH.md` and `docs/stage3/stage3_status.json`. The review did not rerun experiments, modify formal evidence, alter result archives, change hashes, or create a Freeze, Canary, ten-task experiment, merge, push, or tag.
+
+The review records `stage3_review_passed=true` and `eligible_for_freeze_candidate=true`. It keeps `metadata_commit_created=false`, `freeze_created=false`, `real_canary_started=false`, `ten_task_experiment_started=false`, and `push_merge_tag_status=none`. The openEuler topology remains Windows-hosted remote provider inference; it is not Linux-native model loading.
+
+## 2026-07-26 M11 V8R3R4 dual-platform formal acceptance
+
+R3R4 is the accepted V8R3 result. The Windows run is `runs/m11/stage2_5_v8r3r4_windows_formal_20260725/`; the independently imported openEuler result is `runs/m11/stage2_5_v8r3r4_openeuler_formal_20260725_import/stage2_5_v8r3r4_openeuler_formal_20260725/`. Both raw-artifact verifiers returned `valid=true`, both security audits returned `valid=true`, and the normalized freeze input manifests, family order, and group definitions are identical.
+
+The openEuler result archive is `release/private/m11_openeuler_v8r3r4_results_20260725.tar.gz`, size `239190`, SHA256 `db097c5658e269d08387190d2a7608de68eb5d73905aacedfec07136996c81a7`. Its 47 tar members passed the path/type security audit. On both platforms, Text/Protocol logical inputs match, sender/receiver accounting reconciles, StateVector is used in Solver, and PSM records nonzero Memory injection and reuse. The provider topology is explicitly Windows-hosted remote inference; this is an openEuler runner/protocol reproduction, not native Linux model loading.
+
+`openeuler_v8r3_gate_passed=true` and `eligible_for_stage3_review=true`. `metadata_commit_created=false`, `stage3_started=false`, `freeze_created=false`, `real_canary_started=false`, `ten_task_experiment_started=false`, and `push_merge_tag_status=none` remain unchanged.
+
+## 2026-07-25 M11 V8R3R3 openEuler reproduction diagnostic
+
+R3R3 completed all four frozen groups on Windows and openEuler 24.03-LTS-SP3. Each platform's raw-artifact verifier returned `valid=true`; the openEuler result archive is SHA256 `42fc84ddf18b557efedf4ec8f7a5126a28c289386c8b3e2848b918a3388dc604`, has 47 safe tar members, and was independently rechecked on Windows with the exact bundled Linux Git context. However, cross-platform promotion is blocked because five text input manifest entries differ only in raw CRLF/LF bytes. R3R3 therefore remains a preserved diagnostic result: `openeuler_v8r3_gate_passed=false` and `eligible_for_stage3_review=false`.
+
+The current bounded next milestone is R3R4: normalize UTF-8 input line endings for freeze hashes, rebuild the offline bundle, then rerun the unchanged four groups on both platforms. No Stage 3, Freeze, Canary, ten-task experiment, push, merge, or tag has occurred.
+
+## 2026-07-25 M11 V8R2 Windows formal public-evidence run
+
+The isolated Windows formal evidence run is `runs/m11/stage2_5_v8r2_windows_formal_20260725/`.  It freezes fifteen public tasks, public task-level Executor vectors, model settings, Memory V2 policy, and Canonical-CBOR ablation transport.  It contains four independently executed groups: Full, No Critic, No Retriever, and No Memory.  The Full group recorded a natural public-test repair path (eight first-attempt failures; two repairs succeeded), so no fault-injection diagnostic was used.
+
+The raw-artifact verifier returned `valid=true`: task-level public Executor schema, worker/PID/request traces, two-attempt bound, ablation invariants, Memory time/scope isolation, Text/Protocol logical payload parity, unique socket-write accounting, manifest, and security scan all passed.  The measured Full value was `68820` actual socket-write bytes.  The same Full logical message flow replayed as Text used `25272` bytes and Canonical-CBOR Protocol used `23586` bytes (`-6.6714%`).  The observed final success rates were Full `0.6000`, No Critic `0.6667`, No Retriever `0.6667`, and No Memory `0.6667`; these are bounded observations, not a general-quality claim.
+
+The evidence archive passed its path-safety audit (`35` members, no invalid members; SHA256 `e42986d8397a39385d41ecff91db11b121c94725c86a3bda48e4d5fea55d8343`).  This Windows-only evidence does not start openEuler, Stage 3, Freeze, Canary, or a ten-task experiment; `openeuler_v8r2_gate_passed=false` and `eligible_for_stage3_review=false` remain unchanged pending a separately authorized openEuler reproduction.
+
+## 2026-07-24 M11 V8R2 Windows real-agent candidate gate
+
+V8R2 is isolated on `experiment/m11-v8r2-real-agent-cost-memory`.  The Windows-only candidate gate ran the frozen 15 public tasks in both Text and Canonical-CBOR Protocol modes against `local-llama31-8b-instruct` at the local logical endpoint.  Planner, Solver, and Critic made independent provider requests from separate TCP worker PIDs; each mode recorded 62 provider traces.  A fixed public repair fixture recorded an actual first-candidate public failure, Critic request, second Solver request, changed candidate hash, and final public syntax/interface pass.
+
+The evidence directory is `runs/m11/stage2_5_v8r2_windows_real_agent_20260724_attempt2/`.  The independent verifier reconstructed role traces, public repair-loop ordering, task membership, frozen Memory V2 policy, raw receipt accounting, manifest entries, and the evidence security scan from files rather than the gate summary.  It returned `local_independent_verification_valid=true`, `security.valid=true`, and `issue_count=0`.  Observed `protocol_total_bytes` were Text `232038` and Protocol `220419` (Protocol delta `-11619`, or `5.0074%` lower); these are bounded Windows observations, not an openEuler or general performance claim.
+
+This stage did not create a metadata commit, Freeze, Stage 3 entry, real canary, or formal experiment, and did not push, merge, or tag.  `openeuler_v8r2_gate_passed=false` and `eligible_for_stage3_review=false` remain required until the same frozen evidence is reproduced and independently verified on openEuler.
+
+## 2026-07-22 M11 V7 openEuler production ACK Gate passed
+
+V7 commit `497e5364c32afdc344a63054c281b4b72cf043fa` with tree `34b8bf2ac6c6481e004c7c2d7fdc53dcf12563da` passed the openEuler Gate for production role-transport ACK integration. The local V7 bundle is `release/private/m11_openeuler_gate_bundle_v7_20260722.tar.gz`, size `9906004`, SHA256 `55b35ada5c1e57941d5a3128aa33ad72a0612409022091445a25102e8384bfbd`. The downloaded result package is `release/private/m11_openeuler_gate_results_v7_20260722.tar.gz`, size `40358`, SHA256 `94af96dd012e753e3eff13bd4d241bddaf7e58325d07a46bb988d93afe003059`; local and remote hashes match.
+
+The V7 production ACK integration audit is `integrated`; production importers are `runtime/tcp_agent_broker.py`, `runtime/tcp_agent_worker.py`, and `runtime/end_to_end_process_runtime.py`. openEuler evidence verifies the standalone ACK component, production Golden ACK, production retry, production reconnect, Golden, Unix Socket, Agent, StateVector, Memory, and Sandbox gates. Production Golden used 5 role worker PIDs, broker provider request count `0`, ACK-required message count `12`, ACK sent/received `12/12`, missing ACK count `0`, data byte match ratio `1.0`, and ACK byte match ratio `1.0`. Retry and reconnect each triggered and succeeded once, with duplicate application dispatch count `0`.
+
+Processed dataset provenance is verified with `source_type=immutable_prior_gate_fixture` from the SHA-verified V6 openEuler bundle `209589546226770569961744f1434b1b094ed4aa5db62e7a93e3923538a5bdbb`; V5 and V6 processed datasets are identical, dirty-workspace data was cross-check only, and synthetic substitutes are rejected. The openEuler result reports Preflight `true`, Git context `true`, processed dataset `true`, `tests/m11` as `39 passed`, and full suite as `171 passed, 1 skipped, 0 failed`. The result package security scan is `valid=true`.
+
+Current V7 status is `openeuler_v7_gate_passed=true`, `production_ack_integrated=true`, `processed_dataset_provenance_verified=true`, and `eligible_for_stage3_review=true`. This does not enter Stage 3, does not create a Freeze Candidate, does not start Real Canary, does not start the formal 10-task experiment, and does not push, merge, or tag. The next step is a new Stage 3 V3 worktree and review; the two failed Stage 3 worktrees remain historical and must not be reused.
+
+## 2026-07-22 M11 V7 production ACK and processed dataset provenance
+
+V7 has integrated the V6 application ACK component into the production TCP broker/worker role path. ACK-required `ACTION` messages for Planner, Retriever, Solver, Critic, and Summarizer use explicit application-level ACK frames over real AF_INET sockets. The implementation includes pending tracking, bounded retry, live-session duplicate suppression, and controlled reconnect resend in the same worker process. Windows targeted production ACK tests, `tests/m11`, and Windows production ACK evidence pass. This does not claim that openEuler V7 Gate, Stage 3, Freeze, Real Canary, or the formal 10-task experiment has run.
+
+The full-suite blocker was the absence of real processed datasets in the independent V7 worktree. The accepted source is now the SHA-verified V6 openEuler gate bundle with `source_type=immutable_prior_gate_fixture` and bundle SHA256 `209589546226770569961744f1434b1b094ed4aa5db62e7a93e3923538a5bdbb`. V5 and V6 bundle dataset files are identical, and dirty-workspace files were used only as cross-checks. Synthetic fixtures are explicitly rejected as substitutes. With the provenance manifest and materializer/verifier, the original 24 failing nodes pass, `tests/m11` passes, and the full suite passes locally and in an isolated Git worktree. No V7 commit, bundle, openEuler result, Stage 3, or Freeze has been created by this status entry.
+
+## M11 openEuler Gate V6 ACK evidence repair（2026-07-21）
+
+V5 openEuler Gate 的 Stage 3 独立复核发现 `evidence/tcp.json` 中 `ack_count=0`，因此 V5 不再具备 Stage 3 准入资格。本阶段只修复应用层 ACK 证据：新增真实 AF_INET 应用层 ACK gate，覆盖正常 ACK、ACK timeout retry 和 reconnect resend，并新增 verifier 拒绝 `ack_count=0`、缺失 ACK、伪造 verified status、ACK/data 字节不一致等情况。
+
+本阶段不进入 Stage 3，不创建 Freeze Candidate，不运行 Real Canary，不运行正式 10-task 实验，不修改任务集合、阈值、seed、temperature、评价口径、历史测试或 M9/M9.1/M10 freeze。
+
+## M10 MBPP 三 seed 预正式实验完成（2026-07-19）
+
+已在本地 checkpoint freeze `72bb166e901b129875384413df0e43c53c6daafc` 上完成 M10 MBPP 三 seed 预正式实验。source tree hash 为 `2a60185129613572c6f6cc541697844a666b64e6`，分支为 `experiment/m10-compact-protocol-v3`。本阶段未运行 HumanEval+，未运行 240 条正式实验，未 push，未合并 main，未修改 M9/M9.1 冻结数据、Spec、报告、Dashboard 或标签。
+
+结果目录为 `runs/m10/mbpp_preformal_3seed_20260719_v2/`，图表目录为 `reports/m10/mbpp-preformal-3seed-figures-20260719-v2/`。首次 `runs/m10/mbpp_preformal_3seed_20260719/` 因 `duplicate_registration_bytes` 口径错误作废，仅作为诊断保留；修正后重新冻结并从头运行 `_v2`。最终审计 `valid=true`，record count `120`，semantic hash match rate `1.0`，prompt semantic coverage rate `1.0`，infrastructure failure `0`，unknown reference count `0`，public leakage count `0`。
+
+每个 seed 的结果相同：C1 wire `12762`、Provider Prompt Token `1444`、task success `8/10`、official tests `25/31`；C3 wire `4303`、wire saving `66.28%`、Provider Prompt Token `1444`、task success `8/10`、official tests `25/31`；C4 wire `4263`、wire saving `66.60%`、Provider Prompt Token `1444`、task success `8/10`、official tests `25/31`。pooled 结果为 C1 `38286` wire、C3 `12909` wire、C4 `12789` wire；C3/C4 pooled wire saving 分别为 `66.28%` 和 `66.60%`。C3/C4 break-even round 均为 `1`，duplicate registration bytes 为 `0`。
+
+质量配对中 C2_vs_C1、C3_vs_C1、C4_vs_C1、C4_vs_C3 的 observed success delta 均为 `0.0`，paired success agreement rate 均为 `1.0`，paired bootstrap 95% CI 与 task_id cluster bootstrap 95% CI 均为 `[0.0, 0.0]`，`quality_noninferior_status=true`。C1/C3/C4 成功任务集合完全一致；共同失败任务为 `mbpp_sanitized:434` 和 `mbpp_sanitized:794`，按模型质量失败保留。
+
+本轮满足进入 240 条正式实验的 M10 预正式工程、通信、质量和 Prompt 条件，但结论仍限于 MBPP 三 seed，不包含 HumanEval+；不得声明完整 M10 正式结论。下一步只能在用户明确授权后，以当前或新冻结版本启动 240 条正式实验。
+
+## M10 C4 Safe Compiler 质量修复（2026-07-19）
+
+已定位 C4 相比 C1/C3 少成功 1 个任务的问题。修复前 `runs/m10/real_sequence_seed42_registry_dedup_20260718_v2/` 中唯一 C4 独有失败任务为 `mbpp_sanitized:794`：C1/C3 均为 task success true、official tests `3/3`，C4 为 task success false、official tests `0/3`。新增 Prompt 语义覆盖审计后确认 function name、signature 和完整公开 description 均保留，`prompt_semantic_coverage_rate=1.0`，失败不是任务字段被 compiler 删除，而是 C4 Sparse Routing 在后续轮次停止注入仍有效的公开 Memory。
+
+已新增 `prompt_semantic_coverage` 和 Safe Compact Prompt Compiler：任务语义必须无损保留，Memory 只能附加在完整任务语义之后；Memory 冲突或超预算时删除 Memory，不裁剪任务；控制字段、registry、handshake 和 receiver 元数据不得进入模型 Prompt。C4 现在每轮对通过 Gate、无冲突且在预算内的公开 Memory 进行安全附加，通信层仍使用 receiver-known cache 与短 ID。
+
+已对 `mbpp_sanitized:794` 运行 A-H 反事实消融，目录为 `runs/m10/counterfactual_mbpp_794_safe_compiler_20260718/`。结果显示无 Memory 的 B/C/G 均失败，带 Memory 的 A/D/E/F/H 均通过，因此根因为 Sparse Routing/Memory 注入策略，而非 Novelty Gate、canonical semantics 或基础设施。
+
+修复后重新运行 MBPP、seed 42、C1-C4 各 10 轮，共 40 条真实请求，最终有效目录为 `runs/m10/real_sequence_seed42_safe_compiler_20260718_v2/`，图表为 `reports/m10/real-sequence-seed42-safe-compiler-figures-20260718-v2/`。审计 `valid=true`，semantic hash match rate `1.0`，prompt semantic coverage rate `1.0`，infrastructure failure `0`，unknown reference count `0`。最新指标：C1 `12762` wire bytes、`1444` provider prompt tokens、`9/10` success、`28/31` official tests；C3 `4303` wire bytes、`66.28%` wire saving、`1444` provider prompt tokens、`9/10` success、`28/31` official tests；C4 `4263` wire bytes、`66.60%` wire saving、`1444` provider prompt tokens、`9/10` success、`28/31` official tests。C4 与 C1/C3 成功任务集合完全一致，但 Provider Prompt Token 不再低于 C1。
+
+质量非劣继续按 C2_vs_C1、C3_vs_C1、C4_vs_C1、C4_vs_C3 分别输出；四项 observed delta 均为 `0.0`，paired agreement 均为 `1.0`，但当前只有 10 个 paired tasks，状态均为 `insufficient_sample`。因此当前满足启动 MBPP 三 seed、120 条预正式实验的工程条件，但仍不能声明正式 M10 结论；下一步只能在用户单独授权后运行 MBPP 三 seed 120 条预正式实验。
+
+## M10 CompactProtocol V3 独立实验
+
+### M10 真实模型 Canary 验证（2026-07-18）
+
+已使用本机 `llama-server` 的 OpenAI-compatible API 完成 bounded real-backend canary。运行目录为 `runs/m10/real_canary_20260718/`，结果范围为 `m10_real_backend_canary`：MBPP、seed 42、C1-C4 每组 2 轮，共 8 条真实请求。使用本地 Llama 3.1-8B tokenizer，`tokenizer_source=llama_3_1_8b_local`；semantic hash 一致率 `1.0`，基础设施失败 `0`。公开记录审计 `valid=true`、错误数 `0`；聚合写入 `runs/m10/real_canary_20260718/aggregate.json`，图表写入 `reports/m10/real-canary-figures-20260718/`。
+
+本次结果仅证明真实服务、协议编码/解码、Prompt Compiler、tokenizer 计数和公开记录审计链路可运行，不构成 M10 正式实验结论。2 轮样本中，C2/C3/C4 相对 C1 的 wire bytes 节省率分别为 `-0.2096`、`-0.6657`、`-0.0547`；C4 的 provider prompt tokens 出现下降，但 task success 仍为 `unavailable`。因此不得据此宣称达到 Spec 中的节省率或质量非劣目标。
+
+### M10 单 seed 十轮真实序列 Canary
+
+### M10 Registry 去重修复与质量口径修正
+
+已修复 C3/C4 中 V3 registration 按 receiver 重复发送的问题：`SessionRegistry` 改为 sequence 级共享 registry，scope 为 dataset + seed + experiment group；同一 canonical 内容只注册一次，后续 receiver 只通过 session-local 短 ID 引用。本地 register、resolve 和 cache lookup 不计入 wire bytes；审计要求 unknown reference 为 `0`，同一短 ID 不得重复 `registration_required=true`。Memory 仍在 5-task group 边界重置注入状态，但 Protocol Session、capability、schema/template handshake 不重置。
+
+修复后重新运行 MBPP、seed 42、C1-C4 各 10 轮真实 canary，共 40 条请求，目录为 `runs/m10/real_sequence_seed42_registry_dedup_20260718_v2/`，图表为 `reports/m10/real-sequence-seed42-registry-dedup-figures-20260718-v2/`。公开审计 `valid=true`、semantic hash 一致率 `1.0`、基础设施失败 `0`、unknown reference 总数 `0`。C3 wire bytes 从修复前 `18966` 降至 `4303`，相对 C1 的节省率从 `-0.4861` 改为 `0.6628`；C3 registration bytes 从 `18039` 降为 task registration `3083` + memory registration `176` + capability registration `117`，action frame 为 `540`，state full/delta 合计 `308`。
+
+新结果中累计 wire bytes 为 C1 `12762`、C2 `12449`、C3 `4303`、C4 `4263`；Provider Prompt Token 为 C1/C2/C3 `1444`、C4 `1268`。质量统计不再使用全局 `quality_noninferior`，改为逐组输出：C2_vs_C1 与 C3_vs_C1 成功任务集合相同，状态为 `insufficient_sample`；C4_vs_C1 与 C4_vs_C3 观察差异为 `-0.1`，paired CI 下界 `-0.3`，状态为 `false`。因此当前不满足启动 120 条预正式实验的条件，原因是 C4 质量非劣门槛未通过，且样本仍仅为 MBPP 单 seed。
+
+已在 Windows 本地 `llama-server` 上执行 M10 单 seed 真实序列 canary：MBPP、seed 42、C1-C4 各 10 轮，共 40 条真实请求；未运行 240 条正式实验，未修改 M9/M9.1 冻结数据。运行目录为 `runs/m10/real_sequence_seed42_20260718/`，聚合为 `runs/m10/real_sequence_seed42_20260718/aggregate.json`，图表写入 `reports/m10/real-sequence-seed42-figures-20260718/`。公开审计 `valid=true`、错误数 `0`，semantic hash 一致率 `1.0`，基础设施失败 `0`。
+
+本轮修正了报告中 tokenizer 状态表述：mock canary 仍允许 Token 为 `unavailable`，真实后端模式必须加载 `M10_TOKENIZER_PATH`，本次 tokenizer 为 `llama_3_1_8b_local`。Runner 已新增逐轮、逐消息字节明细，覆盖 handshake、registration、action frame、state full/delta 和 memory reference，并输出固定成本 H、每轮成本 P、Text 每轮成本 B 与 break-even round。C3 高于 C1 的主要原因不是本地操作误计或完整 hash ID 直接作为 action frame，而是对 Retriever、Executor、Summarizer 三个 receiver 重复发送 task、memory、capability 注册：C3 的 18,966 bytes 中 registration 为 18,039 bytes，action frame 仅 540 bytes，state full/delta 合计 308 bytes。
+
+10 轮 canary 中，累计 wire bytes 为 C1 `12762`、C2 `12449`、C3 `18966`、C4 `10663`；相对 C1 的 wire-byte 节省率为 C2 `0.0245`、C3 `-0.4861`、C4 `0.1645`。成本模型给出 C2 break-even round `4`、C4 break-even round `3`、C3 无 break-even。Provider prompt tokens 为 C1 `1444`、C2 `4083`、C3 `1444`、C4 `1268`。official-test 质量为 C1/C3/C4 均 `8/10` task success、`25/31` official tests passed，C2 为 `0/10` task success、`0/3` official tests passed；质量非劣为 `false`，不得宣称正式 M10 质量非劣成立。
+
+已在独立分支 `experiment/m10-compact-protocol-v3` 建立 M10 通信效率实验框架。C1-C4 使用相同公开语义对象和关联任务设计；V3 新增二进制 Action Frame、session-local 短 ID、receiver-known 注册缓存、State Delta、Novelty Gate 和最小 Prompt Compiler。该阶段不修改 M9/M9.1 正式结果或冻结标签。
+
+此前完成 MBPP、seed 42、每组 2 轮的 mock canary，共 8 条记录。semantic hash 一致率为 `1.0`，基础设施失败为 `0`。mock backend 不产生 Provider Token 或 task success，因此相关质量指标保持 `unavailable`；真实后端 canary 已单独记录，仍未启动大规模正式实验。
+
 ## 最终提交前一致性修复与精简
 
 当前分支在冻结实验之后修复了 V2 引用执行语义：Protocol 继续只传 StateVector 与 Memory 引用 ID，Executor 现在解析 33-byte StateVector、验证目标角色和阶段，并只注入一次公开状态与已门控的安全 Memory 摘要。该修复未重新运行或修改 M9/M9.1 正式记录；M9.1 报告仍绑定 `c79fd4826627bf61faf5d90540a014d243a59edd`。
@@ -367,3 +477,105 @@ P9.18 的公开聚合器仅读取已通过 Strict Verifier 的 `public/tasks` fi
 Windows 专项回归 `python -m pytest tests/test_m9_1_aggregation.py tests/test_m9_1_verifier.py tests/test_m9_1_runner.py -q` 为 `9 passed`，并新增了从仓库根目录直接启动聚合脚本帮助入口的测试。下一步是在 openEuler 主工作树同步此提交后，对冻结目录的 240 条公开 final records 执行一次只读聚合。
 
 P9.18 首次公开聚合审计发现：正式记录中的 Memory 计数是 sequence 累计值，旧聚合器直接按任务求平均会失真；dataset、task-group 和 seed 汇总也必须保留 `experiment_group` 维度，不能混合 S1-S4。修正后的聚合器按 `plan_index` 将累计 Memory 计数还原为逐任务增量，并从计数总和重算可定义比率。Runner 在建立 Protocol 指标差分基线前已生成握手，因此正式记录中的握手零值不能解释为没有握手，聚合统一标记为 `unavailable`。该修正只处理公开记录，不修改 freeze、Spec 或正式结果。
+## M10 跨数据集 240 条正式实验完成（2026-07-19）
+
+M10 正式实验已在分支 `experiment/m10-compact-protocol-v3` 的 freeze commit `87258a0841bce3eb10e0feea71412ac37d91710d` 上完成。正式 Spec 为 `experiments/m10_formal_spec.json`，任务计划 hash 为 `1c57f3226e925712174fb3b22223cb9d963bfdc9011e2b4b7226cf1437f97060`，tokenizer metadata hash 为 `6edb30b3dc846025c1e9f192936f3ee1290273d2a793135f7af798d0ed9e364b`。运行前 `python -m pytest tests -q` 为 `133 passed`。
+
+HumanEval+ 门控 H1/H2 均通过。H1 为 8 条 bounded canary，H2 为 40 条完整 seed 42 sequence；两者均为 `audit valid=true`、semantic hash `1.0`、prompt coverage `1.0`、infrastructure failure `0`、unknown reference `0`、public leakage `0`。H2 中 C1/C2/C3/C4 task success 均为 `6/10`。
+
+正式目录为 `runs/m10/formal_cross_dataset_240_20260719/`，图表目录为 `reports/m10/formal-cross-dataset-figures-20260719/`。正式审计为 `valid=true`，`240/240` records，semantic hash match rate `1.0`，prompt semantic coverage rate `1.0`，infrastructure failure `0`，unknown reference `0`，public leakage `0`，duplicate registration bytes `0`。pooled 指标为 C1 `105282` wire bytes、C2 `84264`、C3 `35388`、C4 `35148`；C2/C3/C4 相对 C1 wire saving 分别为 `19.96%`、`66.39%`、`66.62%`。pooled Provider Prompt Token 四组均为 `11250`，Completion Token 均为 `2241`，task success 均为 `42/60`，official tests 均为 `93/123`。
+
+确定性审计显示 seeds 42/43/44 在 temperature=0 下完全一致：seed output agreement rate `1.0`，deterministic repeat detected `true`，effective unique task count `20`，effective cluster count `80`，technical replicate count `160`。因此三 seed 主要证明复现性和基础设施稳定性，不作为 3 倍独立质量样本；正式统计解释以 task_id cluster 为主要单位。
+
+M10 当前满足本地正式实验的工程与通信条件；质量配对在本次记录中 observed delta 均为 `0.0`，四项比较状态均为 `true`，但结论必须带有 deterministic technical replicate 限制。尚未完成 openEuler 复现，因此不能把 Windows 本地结果声明为最终跨平台正式结论。未修改 M9/M9.1 冻结数据、Spec、报告、Dashboard 或标签；未 push，未合并 main。
+
+唯一下一步：在 openEuler 上以相同 freeze、Spec、任务计划和 tokenizer 元数据执行复现审计，确认正式结果可跨平台复现。
+## M10 Windows 正式统计口径修正（2026-07-19）
+
+已补充 Windows 240 条正式结果的统计口径：`raw_record_count=240`，`effective_unique_task_count=20`，`quality_cluster_count=20`，`group_task_cell_count=80`，`technical_replicate_count=160`，主要质量统计单位为 `dataset_task_id`。`runs/m10/formal_cross_dataset_240_20260719/formal_statistics.json` 记录三类通信区间、分任务 saving 分布和分数据集 break-even。
+
+三 seed 的 saving 点值区间被限定为 `seed_replicate_ci`，不再解释为 task-cluster statistical uncertainty。task-cluster bootstrap CI 为：C2 `8.38%–21.64%`，C3 `61.26%–69.14%`，C4 `61.50%–69.40%`；dataset-stratified bootstrap CI 为：C2 `11.10%–18.54%`，C3 `61.37%–69.06%`，C4 `61.62%–69.31%`。Break-even 分数据集结果为：MBPP C2 第 4 轮、MBPP C3/C4 第 1 轮；HumanEval+ C2/C3/C4 均第 1 轮；pooled C2/C3/C4 均第 1 轮。
+
+质量状态仍记录为 `true`，但限定为本次固定 20 个唯一任务、temperature=0 确定性推理下所有配对差值为 0；不得解释为三 seed 独立样本或广泛统计泛化证据。新增 `scripts/analyze_m10_formal_statistics.py` 和 `scripts/compare_m10_platform_results.py` 仅用于公开后处理与跨平台比较，不改变 formal freeze 的核心实验运行代码。
+
+唯一下一步：提交 Windows 正式报告与公开图表后，在真正的 openEuler 24.03-LTS-SP3 环境上按 O1/O2/O3 门控执行跨平台复现。
+## M10 openEuler 跨平台复现完成（2026-07-20）
+
+M10 已在 openEuler 24.03-LTS-SP3 virtual machine 上完成 O1/O2 门控和 240 条正式复现。openEuler checkout formal freeze `87258a0841bce3eb10e0feea71412ac37d91710d`，source tree hash `fcdef8780279fae9a4ca1736926d6843e967cfef`，task plan hash `1c57f3226e925712174fb3b22223cb9d963bfdc9011e2b4b7226cf1437f97060`，tokenizer metadata hash `6edb30b3dc846025c1e9f192936f3ee1290273d2a793135f7af798d0ed9e364b`。openEuler 全量测试为 `132 passed, 1 skipped`。为加载 tokenizer，openEuler 通过离线 manylinux wheels 安装 `transformers` 和 `tokenizers`；未修改源码、协议算法、Spec、任务或评测逻辑。
+
+模型服务为同一 Windows-hosted llama.cpp GGUF，通过 SSH reverse tunnel 映射到 openEuler runner 的 `127.0.0.1:8000`；模型 artifact SHA256 为 `7b064f5842bf9532c91456deda288a1b672397a54fa729aa665952863033557c`。因此本次结论是 openEuler runner 与协议/评测复现，模型服务不是 openEuler 本机加载。
+
+O1 smoke 合计 `8/8` records，O2 single-seed cross-dataset sequence 合计 `80/80` records，均通过审计。正式目录 `runs/m10/openeuler_formal_cross_dataset_240_20260720/` 审计为 `valid=true`，record count `240`，semantic hash `1.0`，prompt coverage `1.0`，infrastructure failure `0`，unknown reference `0`，public leakage `0`，duplicate registration bytes `0`。
+
+openEuler pooled 指标与 Windows 完全一致：C1 `105282` wire bytes、C2 `84264`、C3 `35388`、C4 `35148`；C2/C3/C4 saving 为 `19.96%`、`66.39%`、`66.62%`；四组 Provider Prompt Token 均为 `11250`，Completion Token 均为 `2241`，task success 均为 `42/60`，official tests 均为 `93/123`。跨平台比较为 `reproduced`，candidate agreement、task success agreement 和 official result agreement 均为 `1.0`，wire/prompt token relative difference 均为 `0.0`。
+
+当前可作为最终比赛报告结论：CompactProtocol V3 在 Windows 与 openEuler 24.03-LTS-SP3 的固定任务、固定模型 artifact 和固定推理设置下，均显著降低 Agent 间 Wire Bytes，并在本次评测任务上保持与 Text baseline 相同的观察质量。仍不得声明三 seed 是独立随机样本、C4 稳定节省 Provider Prompt Token、StateVector 或 Memory 单独提升质量，或约 66% saving 可泛化到所有 Agent 系统。
+
+唯一下一步：整理最终交付包时只引用本次 Windows 与 openEuler 的公开 aggregate、audit、comparison 和报告，不纳入 `_v1` 作废诊断目录。
+## M10 最终交付固化（2026-07-19）
+
+本阶段不新增算法实验、不重跑 240 条正式实验，只对 M10 Windows 正式结果与 openEuler Runner 复现结果进行公开交付固化、证据 Manifest、Claims Matrix、复现文档和最终审计整理。当前 M10 formal freeze 仍为 `87258a0841bce3eb10e0feea71412ac37d91710d`，Windows result commit 为 `166c9757be9ebcf909654d2fc5f36d598a52f7e8`，本阶段未修改 M9/M9.1 冻结数据、Spec、结果、Dashboard 或标签。
+
+跨平台状态口径已拆分：`runner_protocol_reproduction_status=reproduced`，`native_inference_reproduction_status=not_run`，`cross_platform_client_reproduction_status=reproduced`，`full_native_cross_platform_inference_status=unavailable`。原因是 openEuler 24.03-LTS-SP3 Hyper-V VM 作为 Runner 执行协议栈、Parser、Sandbox、Evaluator 和公开聚合，但模型推理服务通过 SSH reverse tunnel 调用 Windows-hosted llama.cpp OpenAI-compatible API；openEuler VM 未本机加载 GGUF。最终报告必须写作 openEuler Runner/协议栈复现，不得写作 openEuler 本机 Llama 3.1-8B 推理部署。
+
+新增最终交付材料位于 `reports/final/`、`release/m10_final_public_manifest.json`、`release/m10_final_checksums.txt`，并新增默认不触发模型调用的复现/校验脚本。PPTX 检查显示现有 `LiteTest-MAS赛事演示.pptx` 为 10 页，但内容仍以 M9/M9.1 为主，未覆盖最新 M10 正式数值和 openEuler Runner 表述；MP4 检查显示 `LiteTest-MAS演示视频.mp4` 为 1280x720、10 fps、44.5 秒且无音轨标记，不能作为最终有声讲解视频。承诺书仍需真实参赛主体提供和签署；若缺失，最终交付审计保持 `valid=false`。
+## M11 Authentic MAS 阶段 0/1 离线启动（2026-07-19）
+
+已从 M10 RC `68f86a5e00edb24a39c0b6203d6184be91a8813a` 新建分支 `experiment/m11-authentic-mas-transport-codeact`。本阶段只完成 Current-System 真实性审计、M11 独立目录、离线 runtime 骨架、mock 故障闭环、Transport receipt、byte ledger、Evidence-Gated Memory schema、StateVector trace 和 sandbox fallback；未运行真实模型 canary，未运行十任务实验，未运行新的 240 条实验，未 push、未 merge main、未创建 tag。
+
+Current-System 审计结论：M10 正式任务每条主要只有一次 `backend.generate()`，位于 `experiments/m10_runner.py` 的候选生成路径；Planner、Retriever、Summarizer 是逻辑角色或 Python/template 处理，不是独立 LLM Agent；Executor 是工具；历史 TestGen 命名不准确，M11 已改由 Solver Agent 负责候选实现。M10 通信字节主要来自进程内序列化/应用层估算，不是 socket/IPC send 边界 receipt。Memory 主结果来自固定公开摘要/runner 选择，不是由真实历史任务经验逐步写入。
+
+M11 新增离线主链为 Planner → Retriever → Solver → Executor Tool → Critic → Solver repair → Executor Tool → Summarizer。mock 故障闭环输出位于 `runs/m11/stage1_mock_gate_20260719/`：`logical_agent_count=6`、`llm_backed_agent_count=5`、`provider_request_count=6`、Planner `1`、Retriever `1`、Solver `2`、Critic `1`、Summarizer `1`、`repair_round_count=1`、`critic_feedback_applied_count=1`、首轮候选 hash 与修复候选 hash 不同。该结果只使用 mock provider，不构成真实模型质量证据。
+
+Transport 阶段 1 已实现固定二进制帧头、checksum、payload length 校验、TransportReceipt 和 `protocol_total_bytes=sum(receipt.total_bytes_written+ack+retry)` 的 golden fixture；`InMemoryTransport` 仅用于单元测试，`TcpSocketTransport`/`UnixSocketTransport` 当前仍为接口占位，不能作为真实 socket 证据。当前环境缺少 `cbor2` 和 `msgpack`，因此 payload codec 在 Spec 中标记为 freeze 前待定；真实 canary 前必须补齐并冻结 CBOR 或 MessagePack 实现。
+
+Sandbox 当前能力级别为 `process_timeout_only`。`scripts/audit_m11_sandbox.py` 显示 `import os`、`import subprocess`、`import socket`、读取 env、`eval/exec` 被 static policy blocked；无限循环和过大 stdout 被 limited。该 fallback 不等价于 Linux namespace/bubblewrap 隔离，后续 openEuler 阶段必须单独验证强隔离能力。
+
+验收命令：`python -m pytest tests/m11 -q` 为 `5 passed`；`python -m pytest tests -q` 为 `138 passed`；`git diff --check` 通过。尚未创建 M11 freeze，因为真实 TCP/Unix socket、最终 CBOR/MessagePack codec、真实 task_id 绑定和 freeze 前 policy hash 仍未完成。
+## M11 Stage 2 Windows 离线基础设施推进（2026-07-19）
+
+在分支 `experiment/m11-authentic-mas-transport-codeact` 上继续推进 M11 Stage 2。已实现真实 AF_INET loopback `TcpSocketTransport`，发送端使用循环 `socket.send()` 累计 `actual_bytes_written`，接收端使用 `read_exact()` 累计 `actual_bytes_read`；`scripts/audit_m11_socket_transport.py` 在 Windows 本地通过，两个测试消息的 sender/receiver application-layer bytes 完全一致。新增进程级 Agent Worker/Broker，`runtime/agent_worker.py` 确保 `backend.generate()` 发生在角色 worker 进程内；Windows mock process gate 显示 Planner、Retriever、Solver、Critic、Summarizer 分别运行在 5 个独立 PID，request_id 和 prompt_hash 均不同。
+
+已从 MBPP-Sanitized 公开字段绑定 M11 真实 task_id，不读取 official/private tests，不依据 M10 成败或模型输出反向选择。当前 manifest hash：related task manifest `4e6b1689b8b96ce2375ba04cd01ceb26fd5f26a93f934bf5057499f73ca53be6`，negative control manifest `b8e836c98dd99b70b54b5cbd970bdb3b08cfe6dc2a5127ca49095380147b8879`，task relation graph `42a9d82adf135bc1eb15b2844cfd0273cd9a8fac6b46fd5b03513d3825400233`。Memory policy hash 为 `743a46a8b2d4d54b06ab7762d5222301994a1464168fc7669cb2aa66cfd1faa8`，sandbox policy hash 为 `41d8bb0c98ab21a3d14fc1ee2c94e3bd516f09de5dcdca8e5c6c2303c8cd85d0`。
+
+Stage 2 Windows offline gate 目录为 `runs/m11/stage2_windows_offline_gate_20260720/`，包含 process、TCP socket、sandbox、memory policy 和 codec gate。process/TCP/sandbox/memory gate 在 Windows 侧通过；codec gate 按预注册规则保持 invalid，因为当前环境未安装 `cbor2` 或 `msgpack`，且 openEuler 同版本依赖未验证。openEuler offline gate 未执行，目录 `runs/m11/stage2_openeuler_offline_gate_20260720/` 仅写入 blocker：当前 Windows workspace turn 没有 openEuler runner 访问通道。
+
+因此本阶段不得创建 M11 freeze，不得运行 real canary。当前可声明的真实进展限于 Windows 本地真实 socket byte accounting、进程级 worker mock gate、公开任务绑定和 policy 文件；不能声明跨平台 golden vector 一致、openEuler sandbox 强隔离、真实模型多 Agent 证据、T1/T4 canary 结果或进入十任务实验条件已满足。
+## M11 Stage 2.5 TCP/Codec/Task-Control pre-freeze candidate（2026-07-20）
+
+已在 `experiment/m11-authentic-mas-transport-codeact` 上完成 Windows Stage 2.5 离线基础设施候选：完整 Planner→Retriever→Solver→Executor→Critic→Solver→Executor→Summarizer Mock 链通过真实 AF_INET loopback TCP frame 路由，5 个 LLM-backed 逻辑角色分别运行在独立 Worker PID 中，Provider Mock 调用发生在 Worker 进程，Broker `provider_request_count=0`。Windows gate 输出目录为 `runs/m11/stage2_5_windows_end_to_end_gate_20260720/`，结果 `valid=true`、`tcp_message_count=42`、`sender_receiver_byte_match_rate=1.0`、`state_memory_prefilter_use_count=1`、`state_fallback_use_count=1`、`error_state_rejection_count=7`、Memory generated/accepted/rejected/applied 为 `2/1/1/1`，future-task leakage 和 private leakage 均为 0。
+
+Codec 候选固定为 Canonical CBOR `cbor2==5.6.5`，Windows golden vectors 已生成，但 openEuler CPython 3.11 x86_64 依赖安装和 golden vector parity 尚未验证，因此 `codec_frozen=false`、`cross_platform_match=false`。已生成 openEuler 离线门控包 `release/private/m11_openeuler_gate_bundle_20260720.tar.gz`，但当前 Windows 环境未执行 openEuler gate。
+
+任务重审只使用公开 candidate manifest 字段，不使用 M10/M11 成功率、candidate output、official/private tests 或 reference solution。Family B 已收窄为数组搜索/顺序统计，Negative Control 已改为标量数值/几何任务；`within_family_mean_relation=0.6052`、`within_family_min_relation=0.58`、`negative_control_max_relation=0.22`。
+
+Freeze readiness 输出为 `runs/m11/m11_freeze_readiness_20260720.json`，当前 `freeze_ready=false`，阻塞项为 `codec_cross_platform_unverified`、`openeuler_offline_gate_missing`、`openeuler_sandbox_unverified`、`unix_socket_unverified`。本阶段未创建 M11 Freeze、未运行真实模型 Canary、未运行十任务实验、未 push、未 merge main、未创建 tag，且未修改 M9/M9.1/M10 冻结内容或 M10 正式 records。
+## M11 V8 本地传输语义证据
+
+已完成 Windows 本地 normal、retry 与 reconnect 的生产角色链证据闭环。运行时账本采用版本化字段并由独立 verifier 从原始 sender/receiver JSONL 重建；retry 保持连接 epoch，reconnect 在替代连接成功后递增并对仍 pending 的同一消息执行真实重发。该记录仅说明本地语义验证，未运行 openEuler，未进入 Stage 3，未创建 Freeze，也未运行真实 Canary 或正式实验。
+
+## M11 V8R3R2 Windows 正式证据（2026-07-25）
+
+V8R3R2 在独立 worktree `experiment/m11-v8r3-linux-ready-formal` 完成 Windows 正式证据运行，目录为 `runs/m11/stage2_5_v8r3r2_windows_formal_20260725/`。四组均为真实 AF_INET TCP worker 与 Windows-hosted `local-llama31-8b-instruct` provider：T（Text）、P（Canonical-CBOR）、PS（CBOR+33-byte StateVector）、PSM（CBOR+StateVector+Memory）。独立 verifier 从原始任务结果、角色 trace、StateVector 生命周期、Memory 时间顺序和收据重建结论，结果为 `valid=true`、manifest/security 均有效、Text/P 逻辑语义输入一致、四组 sender/receiver application-layer byte totals 完全相等。
+
+实测 socket 写入字节为 T `229424`、P `216641`、PS `222262`、PSM `213877`；因此本次固定运行中 P 相对 T 的 application-layer bytes 变化为约 `-5.57%`。PS、PSM 均记录 `10` 个 Solver StateVector 使用事件和 `660` StateVector bytes；PSM 记录 Memory query/hit/accept/inject/reuse/effective-reuse 为 `10/2/1/1/1/1`，符合前序同 family 任务才可见的策略。质量和时延为这一次固定任务、固定模型调用的观测值，不作一般化或因果优越性声明。
+
+较早的 `stage2_5_v8r3_windows_formal_20260725/` 是首次实现运行；`stage2_5_v8r3r1_windows_formal_20260725/` 因 T/P Critic 输入包含不同 executor failure classification 导致逻辑语义 hash 不一致，均保留为诊断，不得纳入 V8R3R2 正式结论。R2 仅将固定的 `public_executor_failed` 状态传入 Critic，精确 failure classification 仍只保留在 Executor 原始公开结果中。
+
+当前不可设置 `openeuler_v8r3_gate_passed` 或 `eligible_for_stage3_review`：同一源码、冻结输入与离线依赖尚未在 openEuler 24.03-LTS-SP3 运行和独立验证。`metadata_commit_created=false`、`stage3_started=false`、`freeze_created=false`、`real_canary_started=false`、`ten_task_experiment_started=false`、`push_merge_tag_status=none`。
+
+唯一下一步：制作可移植 V8R3R2 bundle，并在 openEuler 24.03-LTS-SP3 以远程 Windows-hosted provider 复现四组运行和跨平台独立验证。
+
+## M11 V8R3R2 Linux bundle 已构建（2026-07-25）
+
+已构建并在 Windows 本地进行结构独立验证的离线 bundle：`release/private/m11_openeuler_v8r3r2_bundle_20260725.tar.gz`。其大小为 `9002824` bytes，SHA256 为 `3b652584a3091d92c6055e834646f097b437f803d882730bb1b5e6b218a844f5`，绑定 source commit `734e9868d3e1c2abd46c9ff7924e67731fc07f56` 和 tree `a59c492331a61546b2d1aa7fac3dba0d0b6b50e6`。
+
+bundle 包含 portable Git context、V8R3R2 runner/verifier、精确离线 lock（`cbor2==5.6.5`、`pytest==9.0.3`）及来自既有 openEuler V7 Gate 验证目录的 7 个 CPython 3.11 manylinux x86_64 wheel。构建时逐 wheel ZIP/METADATA/名称/版本和 SHA256 审计；bundle verifier 已验证 tar 单一顶层、无绝对/上跳/链接/设备/FIFO 成员、所有 checksum、wheel manifest、platform topology 和入口脚本，结果 `valid=true`。该步骤没有连接或启动 openEuler，未产生 Linux 实验结果。
+
+唯一下一步：将此 SHA 固定的 bundle 提供给 openEuler 24.03-LTS-SP3，使用 `M11_V8R2_LLM_BASE_URL` 指向 Windows-hosted provider 后执行四组运行和独立验证。
+
+## M11 openEuler HostOnly SSH 已恢复（2026-07-25）
+
+在用户明确授权修改当前原 VM 的来宾网络与 `sshd` 后，已通过一次 Hyper-V 停止/启动恢复 HostOnly 连通性。当前来宾 `openEuler-24.03-LTS-SP3` 的 `eth1=192.168.77.2/24`，MAC `00:15:5D:02:56:04` 与宿主邻居记录一致，TCP 22 和 key-only BatchMode SSH 均成功；`sshd=active`。环境只读检查为 openEuler 24.03 LTS-SP3、Python 3.11.6、MemAvailable 约 2.9 GiB、SwapTotal 4.0 GiB、根盘可用 32 GiB。
+
+本次仅恢复连接，未传输 V8R3R2 bundle、未安装依赖、未启动 Gate、未生成 Linux result，所有 Stage3/Freeze/Canary/正式实验标志仍为 false。

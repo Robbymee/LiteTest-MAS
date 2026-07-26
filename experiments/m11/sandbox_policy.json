@@ -1,0 +1,12 @@
+{
+  "sandbox_policy_version": "m11.sandbox.1",
+  "windows_capability_level": "process_timeout_only",
+  "openeuler_capability_level": "unverified",
+  "cpu_time_seconds": 2,
+  "wall_time_seconds": 5,
+  "memory_mb": 256,
+  "output_bytes": 8192,
+  "allow_network": false,
+  "allow_subprocess": false,
+  "frozen": false
+}

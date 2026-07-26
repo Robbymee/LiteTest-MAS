@@ -1,0 +1,108 @@
+{
+  "negative_control_hash": "49472de5f06c27e5ded4668730d92f96708315544ae8b3d169e4a4b5375c87dd",
+  "result_blind_selection": true,
+  "schema_version": "m11.2",
+  "selected_before_llm_run": true,
+  "tasks": [
+    {
+      "algorithm_family": "scalar_numeric_or_geometry",
+      "dataset": "mbpp_sanitized",
+      "description_token_count": 13,
+      "edge_case_tags": [
+        "numeric",
+        "scalar"
+      ],
+      "family_id": "negative_control_scalar_numeric",
+      "future_task_blind": true,
+      "hidden_test_free": true,
+      "public_description_hash": "0c5b25e9ea1a6eccfe7567745583b3f4e86bf7377544724c0d30b7fef703a60c",
+      "public_example_count": 0,
+      "public_signature": "prime_num(num)",
+      "result_blind_selection": true,
+      "selected_before_real_llm_run": true,
+      "selection_reason": "public scalar numeric or geometry negative control",
+      "selection_score": 4,
+      "task_id": "mbpp_sanitized:605"
+    },
+    {
+      "algorithm_family": "scalar_numeric_or_geometry",
+      "dataset": "mbpp_sanitized",
+      "description_token_count": 23,
+      "edge_case_tags": [
+        "numeric",
+        "scalar"
+      ],
+      "family_id": "negative_control_scalar_numeric",
+      "future_task_blind": true,
+      "hidden_test_free": true,
+      "public_description_hash": "3fdee752daf72e6ad870710b574d5b14b9cf4cdf10de76f851253de32643cd6e",
+      "public_example_count": 0,
+      "public_signature": "count_Primes_nums(n)",
+      "result_blind_selection": true,
+      "selected_before_real_llm_run": true,
+      "selection_reason": "public scalar numeric or geometry negative control",
+      "selection_score": 4,
+      "task_id": "mbpp_sanitized:256"
+    },
+    {
+      "algorithm_family": "scalar_numeric_or_geometry",
+      "dataset": "mbpp_sanitized",
+      "description_token_count": 12,
+      "edge_case_tags": [
+        "numeric",
+        "scalar"
+      ],
+      "family_id": "negative_control_scalar_numeric",
+      "future_task_blind": true,
+      "hidden_test_free": true,
+      "public_description_hash": "44f60de727404f930ac51bc84b821f085749f183a3be13be1a6194780dc28cbf",
+      "public_example_count": 0,
+      "public_signature": "find_Volume(l, b, h)",
+      "result_blind_selection": true,
+      "selected_before_real_llm_run": true,
+      "selection_reason": "public scalar numeric or geometry negative control",
+      "selection_score": 4,
+      "task_id": "mbpp_sanitized:14"
+    },
+    {
+      "algorithm_family": "scalar_numeric_or_geometry",
+      "dataset": "mbpp_sanitized",
+      "description_token_count": 19,
+      "edge_case_tags": [
+        "numeric",
+        "scalar"
+      ],
+      "family_id": "negative_control_scalar_numeric",
+      "future_task_blind": true,
+      "hidden_test_free": true,
+      "public_description_hash": "9880b778b20b81099cf0561788e1a7d128b469fa89e78273703221dbdaf88f74",
+      "public_example_count": 0,
+      "public_signature": "area_polygon(s, l)",
+      "result_blind_selection": true,
+      "selected_before_real_llm_run": true,
+      "selection_reason": "public scalar numeric or geometry negative control",
+      "selection_score": 4,
+      "task_id": "mbpp_sanitized:163"
+    },
+    {
+      "algorithm_family": "scalar_numeric_or_geometry",
+      "dataset": "mbpp_sanitized",
+      "description_token_count": 10,
+      "edge_case_tags": [
+        "numeric",
+        "scalar"
+      ],
+      "family_id": "negative_control_scalar_numeric",
+      "future_task_blind": true,
+      "hidden_test_free": true,
+      "public_description_hash": "f41be29f4e585d10b1ecc3ac4ec4f23cbb15026f9c60e8290dd65f9ea9bf68dc",
+      "public_example_count": 0,
+      "public_signature": "rectangle_area(l, b)",
+      "result_blind_selection": true,
+      "selected_before_real_llm_run": true,
+      "selection_reason": "public scalar numeric or geometry negative control",
+      "selection_score": 4,
+      "task_id": "mbpp_sanitized:458"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "memory_policy_version": "m11.memory.1",
+  "lexical_weight": 0.35,
+  "family_weight": 0.25,
+  "tag_weight": 0.2,
+  "state_weight": 0.2,
+  "confidence_threshold": 0.65,
+  "top_k": 3,
+  "mmr_lambda": 0.7,
+  "ttl": 10,
+  "max_memory_tokens": 128,
+  "max_memory_bytes": 2048,
+  "conflict_policy": "reject_on_public_constraint_conflict",
+  "negative_transfer_policy": "reject_unrelated_family_or_failed_validation",
+  "future_task_visibility_policy": "writer_cannot_read_future_task_description",
+  "public_evidence_policy": "public_task_public_execution_sanitized_critic_only",
+  "frozen": false
+}

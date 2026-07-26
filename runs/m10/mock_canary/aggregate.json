@@ -1,0 +1,308 @@
+{
+  "curves": {
+    "agent_text_tokens": {
+      "C1": [
+        {
+          "cumulative": "unavailable",
+          "round": 1
+        },
+        {
+          "cumulative": "unavailable",
+          "round": 2
+        }
+      ],
+      "C2": [
+        {
+          "cumulative": 0.0,
+          "round": 1
+        },
+        {
+          "cumulative": 0.0,
+          "round": 2
+        }
+      ],
+      "C3": [
+        {
+          "cumulative": 0.0,
+          "round": 1
+        },
+        {
+          "cumulative": 0.0,
+          "round": 2
+        }
+      ],
+      "C4": [
+        {
+          "cumulative": 0.0,
+          "round": 1
+        },
+        {
+          "cumulative": 0.0,
+          "round": 2
+        }
+      ]
+    },
+    "incremental_wire_bytes": {
+      "C1": [
+        {
+          "incremental": 981.0,
+          "round": 1
+        },
+        {
+          "incremental": 1047.0,
+          "round": 2
+        }
+      ],
+      "C2": [
+        {
+          "incremental": 1302.0,
+          "round": 1
+        },
+        {
+          "incremental": 1151.0,
+          "round": 2
+        }
+      ],
+      "C3": [
+        {
+          "incremental": 1724.0,
+          "round": 1
+        },
+        {
+          "incremental": 1654.0,
+          "round": 2
+        }
+      ],
+      "C4": [
+        {
+          "incremental": 1368.0,
+          "round": 1
+        },
+        {
+          "incremental": 771.0,
+          "round": 2
+        }
+      ]
+    },
+    "provider_prompt_tokens": {
+      "C1": [
+        {
+          "cumulative": "unavailable",
+          "round": 1
+        },
+        {
+          "cumulative": "unavailable",
+          "round": 2
+        }
+      ],
+      "C2": [
+        {
+          "cumulative": "unavailable",
+          "round": 1
+        },
+        {
+          "cumulative": "unavailable",
+          "round": 2
+        }
+      ],
+      "C3": [
+        {
+          "cumulative": "unavailable",
+          "round": 1
+        },
+        {
+          "cumulative": "unavailable",
+          "round": 2
+        }
+      ],
+      "C4": [
+        {
+          "cumulative": "unavailable",
+          "round": 1
+        },
+        {
+          "cumulative": "unavailable",
+          "round": 2
+        }
+      ]
+    },
+    "wire_bytes": {
+      "C1": [
+        {
+          "cumulative": 981.0,
+          "round": 1
+        },
+        {
+          "cumulative": 2028.0,
+          "round": 2
+        }
+      ],
+      "C2": [
+        {
+          "cumulative": 1302.0,
+          "round": 1
+        },
+        {
+          "cumulative": 2453.0,
+          "round": 2
+        }
+      ],
+      "C3": [
+        {
+          "cumulative": 1724.0,
+          "round": 1
+        },
+        {
+          "cumulative": 3378.0,
+          "round": 2
+        }
+      ],
+      "C4": [
+        {
+          "cumulative": 1368.0,
+          "round": 1
+        },
+        {
+          "cumulative": 2139.0,
+          "round": 2
+        }
+      ]
+    }
+  },
+  "infrastructure_failure_count": 0,
+  "noninferiority_margin": -0.05,
+  "paired_bootstrap": [
+    {
+      "ci_lower": 104.0,
+      "ci_upper": 321.0,
+      "control": "C1",
+      "mean_difference": 212.5,
+      "metric": "binary_wire_bytes",
+      "paired_count": 2,
+      "treatment": "C2"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "inter_agent_text_tokens",
+      "paired_count": 0,
+      "treatment": "C2"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "provider_prompt_tokens",
+      "paired_count": 0,
+      "treatment": "C2"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "task_success",
+      "paired_count": 0,
+      "treatment": "C2"
+    },
+    {
+      "ci_lower": 607.0,
+      "ci_upper": 743.0,
+      "control": "C1",
+      "mean_difference": 675.0,
+      "metric": "binary_wire_bytes",
+      "paired_count": 2,
+      "treatment": "C3"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "inter_agent_text_tokens",
+      "paired_count": 0,
+      "treatment": "C3"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "provider_prompt_tokens",
+      "paired_count": 0,
+      "treatment": "C3"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "task_success",
+      "paired_count": 0,
+      "treatment": "C3"
+    },
+    {
+      "ci_lower": -276.0,
+      "ci_upper": 387.0,
+      "control": "C1",
+      "mean_difference": 55.5,
+      "metric": "binary_wire_bytes",
+      "paired_count": 2,
+      "treatment": "C4"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "inter_agent_text_tokens",
+      "paired_count": 0,
+      "treatment": "C4"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "provider_prompt_tokens",
+      "paired_count": 0,
+      "treatment": "C4"
+    },
+    {
+      "ci_lower": "unavailable",
+      "ci_upper": "unavailable",
+      "control": "C1",
+      "mean_difference": "unavailable",
+      "metric": "task_success",
+      "paired_count": 0,
+      "treatment": "C4"
+    }
+  ],
+  "quality_noninferior": "unavailable",
+  "record_count": 8,
+  "savings": [
+    {
+      "agent_text_token_saving_rate": "unavailable",
+      "group": "C2",
+      "relative_to": "C1",
+      "wire_byte_saving_rate": -0.20956607495069024
+    },
+    {
+      "agent_text_token_saving_rate": "unavailable",
+      "group": "C3",
+      "relative_to": "C1",
+      "wire_byte_saving_rate": -0.665680473372781
+    },
+    {
+      "agent_text_token_saving_rate": "unavailable",
+      "group": "C4",
+      "relative_to": "C1",
+      "wire_byte_saving_rate": -0.05473372781065078
+    }
+  ],
+  "schema_version": "1.0",
+  "semantic_hash_match_rate": 1.0
+}

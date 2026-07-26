@@ -1,0 +1,203 @@
+{
+  "valid": true,
+  "cbor2_available": true,
+  "codec_name": "canonical_cbor",
+  "codec_version": "5.6.5",
+  "codec_frozen": false,
+  "windows_candidate_vectors": true,
+  "cross_platform_verified": false,
+  "vectors": [
+    {
+      "fixture_name": "HELLO",
+      "semantic_object_sha256": "83c8d85607c063fa854168fc446353d6c64048fae8619c6034bbf4d4eb087909",
+      "encoded_payload_sha256": "5533d5582c29a29aca0969e53bc62a3ae24ac316ad62c844eb152c3e349a1d04",
+      "payload_length": 34,
+      "decoded_semantic_sha256": "83c8d85607c063fa854168fc446353d6c64048fae8619c6034bbf4d4eb087909",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "HELLO_ACK",
+      "semantic_object_sha256": "d8420d7b08d0c9d20c13176e4348913af9918d1d67e5d02f2d995d6e1301a304",
+      "encoded_payload_sha256": "2b0a9c3d307b025aee415b7ba5d7c9232e51d359ba5cd2664ebb490d7cdd962c",
+      "payload_length": 32,
+      "decoded_semantic_sha256": "d8420d7b08d0c9d20c13176e4348913af9918d1d67e5d02f2d995d6e1301a304",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "CAPABILITY_REGISTRATION",
+      "semantic_object_sha256": "1372eedfb275e3eb8c781187545271697c1f8c146dd31e64337419fd621afa82",
+      "encoded_payload_sha256": "bbec8e6906d536691c216af357bb82ef47cf90ffa59448c1959be23891afc8ee",
+      "payload_length": 49,
+      "decoded_semantic_sha256": "1372eedfb275e3eb8c781187545271697c1f8c146dd31e64337419fd621afa82",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "REGISTRATION_ACK",
+      "semantic_object_sha256": "951ddeacc2739ef3dabeecb5302df5fb12e950cd3d20c1d506eca981091d2132",
+      "encoded_payload_sha256": "89c8d5c487579a73a120967e3ad360ace3ce2fbfea84e84818e180d308fb173a",
+      "payload_length": 37,
+      "decoded_semantic_sha256": "951ddeacc2739ef3dabeecb5302df5fb12e950cd3d20c1d506eca981091d2132",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "TEXT_ACTION",
+      "semantic_object_sha256": "a4248ca38a376568be73eb94cfe607be09356ef3ea718f39ae04a04f0a1868c4",
+      "encoded_payload_sha256": "825cee6b5c168f0bc41a72c0cafe8d6e452a505c31268143535fdbf869e59ae0",
+      "payload_length": 52,
+      "decoded_semantic_sha256": "a4248ca38a376568be73eb94cfe607be09356ef3ea718f39ae04a04f0a1868c4",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "STRUCTURED_ACTION",
+      "semantic_object_sha256": "479dada74fbdbf05031baf81141513fd27d03b2a740449a330758be65bc2afb5",
+      "encoded_payload_sha256": "67521ef4ac65dd2aa21548cc8e39e398bcd9750316dec540de4a42cff1aa6812",
+      "payload_length": 58,
+      "decoded_semantic_sha256": "479dada74fbdbf05031baf81141513fd27d03b2a740449a330758be65bc2afb5",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "STATE_FULL",
+      "semantic_object_sha256": "43ef47b907f843c495f4cd1a1ebcd476dd0f9ffbbaa6eea16d2e3626cf6ec3c9",
+      "encoded_payload_sha256": "f9734e1a82d377c88401481b69f90c4fd8e62cf1c3b8fcc6f1bae8d268616fe5",
+      "payload_length": 49,
+      "decoded_semantic_sha256": "43ef47b907f843c495f4cd1a1ebcd476dd0f9ffbbaa6eea16d2e3626cf6ec3c9",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "STATE_REFERENCE",
+      "semantic_object_sha256": "c40531291f51594cbf404cba09c9ba71ad2b2087d852da954b51bdaa59dc149b",
+      "encoded_payload_sha256": "c2c8bf3eb2fe3bd96c1cae6eccd6e7eee783106dace28124e0e4328eea4f9688",
+      "payload_length": 47,
+      "decoded_semantic_sha256": "c40531291f51594cbf404cba09c9ba71ad2b2087d852da954b51bdaa59dc149b",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "MEMORY_REFERENCE",
+      "semantic_object_sha256": "0b2e9c590a292e40010b525ce7398d10eba52f720f4b3eab9a1cfa2bc7d1f827",
+      "encoded_payload_sha256": "59eec504514c537010ae0bc2afa2f0267f101869b59c2365a9de465ce6c9e1c9",
+      "payload_length": 29,
+      "decoded_semantic_sha256": "0b2e9c590a292e40010b525ce7398d10eba52f720f4b3eab9a1cfa2bc7d1f827",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "EXECUTOR_OBSERVATION",
+      "semantic_object_sha256": "7be89fa3adc453a6cca202234d5ebe6fba6b53157547a1eeebe027017d535690",
+      "encoded_payload_sha256": "3f20d34439d4e6b8f31c5ff04e3a9617d4e19b49e175650a0fb56683ff3d6d1b",
+      "payload_length": 62,
+      "decoded_semantic_sha256": "7be89fa3adc453a6cca202234d5ebe6fba6b53157547a1eeebe027017d535690",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "CRITIC_ADVICE",
+      "semantic_object_sha256": "9a3bbba14eaadf52451a5b1d7f906aa1de6ddf7bebdc6af4c971e344f99e52d7",
+      "encoded_payload_sha256": "43da60d9e9fdfbff34a1a46206a069ec240c42a9b52438d8001c1c67c7648041",
+      "payload_length": 51,
+      "decoded_semantic_sha256": "9a3bbba14eaadf52451a5b1d7f906aa1de6ddf7bebdc6af4c971e344f99e52d7",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "ACK",
+      "semantic_object_sha256": "d1d3a8bbb5237ecfdc78a1938070cd19630b45208c9df6cabce3ba7326696acc",
+      "encoded_payload_sha256": "caf53c5e40cbf33eafe9f58d886bbfad7335636502e2813cd92b2590fde6723d",
+      "payload_length": 24,
+      "decoded_semantic_sha256": "d1d3a8bbb5237ecfdc78a1938070cd19630b45208c9df6cabce3ba7326696acc",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "RETRY",
+      "semantic_object_sha256": "4da120a43720c35347bd612934fda3651dead6e055da36b1a9abd6ceba36084f",
+      "encoded_payload_sha256": "abc6f0d8739d3451dd4185c6ab7759ffcf089552d2660d648eb35549421c5a51",
+      "payload_length": 35,
+      "decoded_semantic_sha256": "4da120a43720c35347bd612934fda3651dead6e055da36b1a9abd6ceba36084f",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "ERROR",
+      "semantic_object_sha256": "955fecc877d2f20c7a2d40d74a7de802dfc0ec2d6ac854776ed93faf61048819",
+      "encoded_payload_sha256": "5a209a687fb2013ee5d52e66909ffa8df16cd985946066b6e32cbb49fffd6f28",
+      "payload_length": 31,
+      "decoded_semantic_sha256": "955fecc877d2f20c7a2d40d74a7de802dfc0ec2d6ac854776ed93faf61048819",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "RECONNECT",
+      "semantic_object_sha256": "0b8a229e395fff2e2fdc089bf0eb044135425c8d230c2dafa5f3afb53b48ece0",
+      "encoded_payload_sha256": "e1ba44fd1d221a18ae9a982005c4132b7a74273660b2fbb0daef732a6ae0dca4",
+      "payload_length": 28,
+      "decoded_semantic_sha256": "0b8a229e395fff2e2fdc089bf0eb044135425c8d230c2dafa5f3afb53b48ece0",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    },
+    {
+      "fixture_name": "SHUTDOWN",
+      "semantic_object_sha256": "e140d2e3834909e7f4e8e07fa85400a5d9d7cfa67c0665aec881f65c247a0fb6",
+      "encoded_payload_sha256": "ef6920a6d769e24ed78f4d9b1f2b261da0053d12a4ba7a46b3446cef72c15011",
+      "payload_length": 27,
+      "decoded_semantic_sha256": "e140d2e3834909e7f4e8e07fa85400a5d9d7cfa67c0665aec881f65c247a0fb6",
+      "codec_name": "canonical_cbor",
+      "codec_version": "5.6.5",
+      "codec_configuration": {
+        "canonical": true
+      }
+    }
+  ]
+}

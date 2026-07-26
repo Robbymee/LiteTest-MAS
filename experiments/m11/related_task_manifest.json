@@ -1,0 +1,234 @@
+{
+  "candidate_pool_hash": "feb07ad83f35119f90f4948e8eca5168ccd83553cd467e9190769144a9a04e61",
+  "families": [
+    {
+      "family_id": "family_a_string_boundaries",
+      "tasks": [
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 17,
+          "edge_case_tags": [
+            "string",
+            "boundary",
+            "pattern"
+          ],
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "10ebfef9cbfe38baba69f27885d55286ceedfb5ab08fe4d335583a611bbbcd3b",
+          "public_example_count": 0,
+          "public_signature": "string_to_list(string)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:118"
+        },
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 23,
+          "edge_case_tags": [
+            "string",
+            "boundary",
+            "pattern"
+          ],
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "1cad3cce5762049c38b438eb6fef4ece43ecfdcb814841249bea81d3e04e02a2",
+          "public_example_count": 0,
+          "public_signature": "text_lowercase_underscore(text)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:16"
+        },
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 19,
+          "edge_case_tags": [
+            "string",
+            "boundary",
+            "pattern"
+          ],
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "2da834057c58f2364f8997110ae2b6e3aca9a92edc562a84062536d6fba71cdf",
+          "public_example_count": 0,
+          "public_signature": "text_match_two_three(text)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:285"
+        },
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 10,
+          "edge_case_tags": [
+            "string",
+            "boundary",
+            "pattern"
+          ],
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "1c32db73859e052c2039e21acd524bd30e130137c76162e6dcd67af2452c7fb9",
+          "public_example_count": 0,
+          "public_signature": "split(word)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:565"
+        },
+        {
+          "algorithm_family": "string_processing",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 17,
+          "edge_case_tags": [
+            "string",
+            "boundary",
+            "pattern"
+          ],
+          "family_id": "family_a_string_boundaries",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "b15a27b7793fa576ffbd86d70aba1f05387143fe6a0f0d07fa81d2db1722058d",
+          "public_example_count": 0,
+          "public_signature": "find_char_long(text)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public string/text boundary or pattern task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:7"
+        }
+      ]
+    },
+    {
+      "family_id": "family_b_array_search_order_statistic",
+      "tasks": [
+        {
+          "algorithm_family": "array_search_order_statistic",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 15,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "323b03c8e90dec8afac17fb3176f11d8bccf76b1f4abe340848ece9b82f29dee",
+          "public_example_count": 0,
+          "public_signature": "kth_element(arr, k)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:101"
+        },
+        {
+          "algorithm_family": "array_search_order_statistic",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 16,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "b2ef2ad82556c3af687d860527f3adabba572b411e2d7aa2a4896cbf35c9796c",
+          "public_example_count": 0,
+          "public_signature": "search(arr)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:119"
+        },
+        {
+          "algorithm_family": "array_search_order_statistic",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 29,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "29fcf3d39afa16640d23ba539436627cb081ce89129d769e08196e58d17b5e88",
+          "public_example_count": 0,
+          "public_signature": "is_majority(arr, n, x)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:223"
+        },
+        {
+          "algorithm_family": "array_search_order_statistic",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 13,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "b16e72065a1068db3447af4ff528afe424d708b3804bd679de672a22ac395995",
+          "public_example_count": 0,
+          "public_signature": "find_kth(arr1, arr2, k)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:597"
+        },
+        {
+          "algorithm_family": "array_search_order_statistic",
+          "dataset": "mbpp_sanitized",
+          "description_token_count": 19,
+          "edge_case_tags": [
+            "list",
+            "search",
+            "order_statistic",
+            "index_boundary"
+          ],
+          "family_id": "family_b_array_search_order_statistic",
+          "future_task_blind": true,
+          "hidden_test_free": true,
+          "public_description_hash": "caa460cde0ac6e4f38dcb8c7c6549f6990cbce7eab6bd56e8bcacf86cf5f9477",
+          "public_example_count": 0,
+          "public_signature": "find_first_occurrence(A, x)",
+          "result_blind_selection": true,
+          "selected_before_real_llm_run": true,
+          "selection_reason": "public array search/order-statistic task",
+          "selection_score": 4,
+          "task_id": "mbpp_sanitized:733"
+        }
+      ]
+    }
+  ],
+  "result_blind_selection": true,
+  "schema_version": "m11.2",
+  "selected_before_llm_run": true,
+  "selected_task_plan_hash": "94b69f76479138b15dd535b971b798ac8ec807b9258d2dc7bf80ca5ecf66887d"
+}

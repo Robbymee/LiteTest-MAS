@@ -1,0 +1,142 @@
+{
+  "edges": [
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:118",
+      "target": "mbpp_sanitized:16"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:118",
+      "target": "mbpp_sanitized:285"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.625,
+      "source": "mbpp_sanitized:118",
+      "target": "mbpp_sanitized:565"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:118",
+      "target": "mbpp_sanitized:7"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:16",
+      "target": "mbpp_sanitized:285"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:16",
+      "target": "mbpp_sanitized:565"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:16",
+      "target": "mbpp_sanitized:7"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:285",
+      "target": "mbpp_sanitized:565"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:285",
+      "target": "mbpp_sanitized:7"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.62,
+      "source": "mbpp_sanitized:565",
+      "target": "mbpp_sanitized:7"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:101",
+      "target": "mbpp_sanitized:119"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:101",
+      "target": "mbpp_sanitized:223"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.6786,
+      "source": "mbpp_sanitized:101",
+      "target": "mbpp_sanitized:597"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:101",
+      "target": "mbpp_sanitized:733"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:119",
+      "target": "mbpp_sanitized:223"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:119",
+      "target": "mbpp_sanitized:597"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:119",
+      "target": "mbpp_sanitized:733"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:223",
+      "target": "mbpp_sanitized:597"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:223",
+      "target": "mbpp_sanitized:733"
+    },
+    {
+      "edge_type": "within_family",
+      "relation_score": 0.58,
+      "source": "mbpp_sanitized:597",
+      "target": "mbpp_sanitized:733"
+    }
+  ],
+  "metrics": {
+    "algorithm_tag_jaccard": 0.0,
+    "arity_difference": "tracked_per_task",
+    "description_length_difference": "tracked_per_task",
+    "edge_case_tag_jaccard": 0.0,
+    "negative_algorithm_tag_overlap": 0.0,
+    "negative_control_max_relation": 0.22,
+    "negative_control_separation_valid": true,
+    "public_example_difference": 0,
+    "signature_similarity": "public_token_jaccard_v1",
+    "task_family_coherence_valid": true,
+    "used_m10_results": false,
+    "used_model_results": false,
+    "used_private_or_official_tests": false,
+    "within_family_mean_relation": 0.6052,
+    "within_family_min_relation": 0.58
+  },
+  "schema_version": "m11.task_graph.2"
+}
