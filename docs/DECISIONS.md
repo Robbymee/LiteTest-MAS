@@ -255,3 +255,5 @@ Markdown 合规不等于最终赛事交付完成。严格审计在真实承诺�
 
 106. M11 任务重审不使用模型结果、M10 成败、candidate output、official/private tests 或 reference solution。Family B 收窄为数组搜索、选择与顺序统计；Negative Control 排除列表和字符串核心任务，改为标量数值/几何任务。该 task plan 仍是 freeze 前候选，必须等待 openEuler offline gate 和 codec parity 后才能 freeze。
 107. M11 V8 将 transport evidence 的结论限定为原始 runtime ledger 的独立重建：sender 与 receiver 分别写入显式启用的 JSONL，verifier 不采信 summary 的成功布尔值；跨进程因果只使用消息、payload 摘要、session 摘要、角色和 epoch，不使用不同进程的单调时钟排序。Windows 本地通过不构成 openEuler 结论，也不改变 Freeze、Stage 3、真实 Canary 或正式实验的前置条件。
+
+108. M11 V8R3R4 Stage 3 review is a documentation and evidence-review milestone, not a Freeze creation. The accepted review input is the existing V8R3R4 Windows evidence, imported openEuler evidence, verifier outputs, security audits, manifests, and fixed result archive hash. The review sets `stage3_review_passed=true` and `eligible_for_freeze_candidate=true`, while `freeze_created=false`, `real_canary_started=false`, `ten_task_experiment_started=false`, and `push_merge_tag_status=none` remain unchanged until a separately authorized phase changes them.

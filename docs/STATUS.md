@@ -1,5 +1,11 @@
 # Status
 
+## 2026-07-26 M11 V8R3R4 Stage 3 review complete
+
+Stage 3 review for V8R3R4 is complete from existing evidence only. The review artifacts are `docs/stage3/STAGE3_REVIEW_ZH.md` and `docs/stage3/stage3_status.json`. The review did not rerun experiments, modify formal evidence, alter result archives, change hashes, or create a Freeze, Canary, ten-task experiment, merge, push, or tag.
+
+The review records `stage3_review_passed=true` and `eligible_for_freeze_candidate=true`. It keeps `metadata_commit_created=false`, `freeze_created=false`, `real_canary_started=false`, `ten_task_experiment_started=false`, and `push_merge_tag_status=none`. The openEuler topology remains Windows-hosted remote provider inference; it is not Linux-native model loading.
+
 ## 2026-07-26 M11 V8R3R4 dual-platform formal acceptance
 
 R3R4 is the accepted V8R3 result. The Windows run is `runs/m11/stage2_5_v8r3r4_windows_formal_20260725/`; the independently imported openEuler result is `runs/m11/stage2_5_v8r3r4_openeuler_formal_20260725_import/stage2_5_v8r3r4_openeuler_formal_20260725/`. Both raw-artifact verifiers returned `valid=true`, both security audits returned `valid=true`, and the normalized freeze input manifests, family order, and group definitions are identical.
